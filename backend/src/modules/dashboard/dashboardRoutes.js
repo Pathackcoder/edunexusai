@@ -5,7 +5,7 @@ import { sendSuccess } from '../../utils/apiResponse.js';
 import { validate } from '../../middleware/validate.js';
 import { requireAuth, requireStudentProfile } from '../../middleware/auth.js';
 import { getDashboard, getStudentDashboard } from './dashboardService.js';
-import { DASHBOARD_KEYS, getLayout, resetLayout, saveLayout } from './layoutService.js';
+import { DASHBOARD_KEYS, getLayoutWithLibrary, resetLayout, saveLayout } from './layoutService.js';
 
 export const dashboardRoutes = Router();
 dashboardRoutes.use(requireAuth);
@@ -28,12 +28,17 @@ dashboardRoutes.get(
 );
 
 const keyParam = z.object({ key: z.enum(DASHBOARD_KEYS) });
+// A widget key (dashboard.library, faculty.courses) or a published CMS content card (cms.<id>).
+const layoutKey = z.string().trim().regex(/^(?:[a-z]+(?:\.[a-z0-9_]+)+|cms\.[A-Za-z0-9_-]{1,64})$/, 'Unknown widget identifier.');
 
-/** Drag-and-drop widget order, persisted per user. */
-dashboardRoutes.get('/layout/:key', validate({ params: keyParam }), asyncHandler(async (req, res) => sendSuccess(res, await getLayout(req.auth, req.params.key))));
+/**
+ * Personal dashboard layout, per user: widget order and (student dashboard) hidden widgets. GET also lists the
+ * widgets this user may place (the widget library). Every key is checked against the user's entitlements on save.
+ */
+dashboardRoutes.get('/layout/:key', validate({ params: keyParam }), asyncHandler(async (req, res) => sendSuccess(res, await getLayoutWithLibrary(req.auth, req.params.key))));
 dashboardRoutes.put(
   '/layout/:key',
-  validate({ params: keyParam, body: z.object({ order: z.array(z.string().trim().min(1).max(80)).max(60) }) }),
-  asyncHandler(async (req, res) => sendSuccess(res, await saveLayout(req.auth, req.params.key, req.body.order))),
+  validate({ params: keyParam, body: z.object({ order: z.array(layoutKey).max(60), hidden: z.array(layoutKey).max(60).optional() }).strict() }),
+  asyncHandler(async (req, res) => sendSuccess(res, await saveLayout(req.auth, req.params.key, req.body))),
 );
 dashboardRoutes.delete('/layout/:key', validate({ params: keyParam }), asyncHandler(async (req, res) => sendSuccess(res, await resetLayout(req.auth, req.params.key))));

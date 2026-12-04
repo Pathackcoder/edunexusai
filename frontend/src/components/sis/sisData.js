@@ -42,7 +42,7 @@ export function todaysClasses(items = [], now = new Date(), timeZone = undefined
     .sort((a, b) => a.start.localeCompare(b.start));
 }
 
-const CATEGORY = { DEADLINE: 'Deadline', HOLIDAY: 'Holiday', EXAM: 'Exam', REGISTRATION: 'Registration', TERM: 'Term', EVENT: 'Event' };
+const CATEGORY = { ACADEMIC: 'Academic', DEADLINE: 'Deadline', HOLIDAY: 'Holiday', EXAM: 'Exam', REGISTRATION: 'Registration', TERM: 'Term', EVENT: 'Event' };
 /** CampusCore calendar events in the shape CalendarGrid / CalendarEventModal use. */
 export const toCalendarEvents = (events = []) =>
   events.map((e) => ({
@@ -51,6 +51,8 @@ export const toCalendarEvents = (events = []) =>
     date: e.startDate ?? e.date,
     endDate: e.endDate ?? null,
     category: CATEGORY[e.category] ?? e.category ?? 'Event',
+    // CampusCore's own category key (ACADEMIC, DEADLINE, EXAM, HOLIDAY, EVENT): filters and colours use it.
+    categoryKey: e.category ?? null,
     description: e.description ?? '',
     isImportant: e.category === 'DEADLINE',
   }));

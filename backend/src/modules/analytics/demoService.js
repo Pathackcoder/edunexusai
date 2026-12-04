@@ -126,13 +126,13 @@ const NOTIFICATION_KINDS = [[['academic', 'ADVISING'], 14], [['academic', 'GRADE
 function buildPeople(random, now) {
   const people = [];
   for (let index = 1; index <= DEMO_PEOPLE; index += 1) {
-    const roles = random.weighted([[['STUDENT'], 72], [['STUDENT', 'STAFF'], 3], [['FACULTY'], 12], [['STAFF'], 8], [['ALUMNI'], 3], [['ADMIN'], 2]]);
+    const roles = random.weighted([[['STUDENT'], 72], [['STUDENT', 'STAFF'], 3], [['FACULTY'], 12], [['STAFF'], 11], [['ADMIN'], 2]]);
     const deviceClass = random.weighted([['DESKTOP', 55], ['MOBILE', 38], ['TABLET', 7]]);
     const [os, browser] = random.weighted(DEVICE_PROFILES[deviceClass]);
     const firstName = random.pick(FIRST_NAMES);
     const lastName = random.pick(LAST_NAMES);
     const number = String(index).padStart(5, '0');
-    const prefix = roles[0] === 'STUDENT' ? 'S' : roles[0] === 'ALUMNI' ? 'A' : 'E';
+    const prefix = roles[0] === 'STUDENT' ? 'S' : 'E';
     people.push({
       id: `demo-${number}`,
       firstName,

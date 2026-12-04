@@ -14,7 +14,7 @@ import TableHead from '@mui/material/TableHead';
 import TableBody from '@mui/material/TableBody';
 import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
+import { ResponsiveTableContainer } from '../../components/common/ResponsiveTable';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
@@ -319,12 +319,12 @@ export const AdminIntegrationDetailPage = () => {
 
             {/* Sync logs */}
             <WidgetCard title="Sync Log" icon={ReceiptLongOutlinedIcon} tone="neutral" disablePadding>
-              <TableContainer sx={{ borderTop: 1, borderColor: 'divider', borderRadius: 0 }}>
+              <ResponsiveTableContainer layout="tiles" sx={{ borderTop: 1, borderColor: 'divider', borderRadius: 0 }}>
                 <Table sx={{ minWidth: 860 }}>
                   <TableHead>
                     <TableRow>
                       {['', 'Operation', 'Status', 'Records', 'Duration', 'Started', 'Triggered by', 'Error'].map((heading, index) => (
-                        <TableCell key={index} sx={index === 0 ? { width: 40, pr: 0 } : undefined}>{heading}</TableCell>
+                        <TableCell key={index} sx={index === 0 ? { width: 40, pr: 0, display: { xs: 'none', sm: 'table-cell' } } : undefined}>{heading}</TableCell>
                       ))}
                     </TableRow>
                   </TableHead>
@@ -341,7 +341,8 @@ export const AdminIntegrationDetailPage = () => {
                       const colour = log.status === 'SUCCESS' ? 'success.main' : log.status === 'RUNNING' ? 'text.secondary' : 'error.main';
                       return (
                         <TableRow key={log.id} hover>
-                          <TableCell sx={{ pr: 0 }}><Icon sx={{ fontSize: 18, color: colour, display: 'block' }} /></TableCell>
+                          {/* Phones: the Status field already says this, so the icon column is left out of the card. */}
+                          <TableCell sx={{ pr: 0, display: { xs: 'none', sm: 'table-cell' } }}><Icon sx={{ fontSize: 18, color: colour, display: 'block' }} /></TableCell>
                           <TableCell sx={{ fontWeight: 600 }}>{log.operation}</TableCell>
                           <TableCell>
                             <Badge variant={log.status === 'SUCCESS' ? 'success' : log.status === 'RUNNING' ? 'neutral' : ['NOT_IMPLEMENTED', 'NOT_SUPPORTED'].includes(log.outcome) ? 'neutral' : 'danger'}>
@@ -365,7 +366,7 @@ export const AdminIntegrationDetailPage = () => {
                     })}
                   </TableBody>
                 </Table>
-              </TableContainer>
+              </ResponsiveTableContainer>
             </WidgetCard>
           </Stack>
         </Box>

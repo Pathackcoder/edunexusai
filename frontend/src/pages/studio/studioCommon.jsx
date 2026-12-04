@@ -59,6 +59,7 @@ export function errorLines(error) {
 export const AUDIENCE_LABEL = { students: 'Students', faculty: 'Faculty', staff: 'Staff / admins', alumni: 'Alumni', public: 'Public (no sign-in)' };
 
 /** Audience checkboxes: signed-in communities, plus "Public" where the content type allows it (not forms). */
-export const AUDIENCE_OPTIONS = [['students', 'Students'], ['faculty', 'Faculty'], ['staff', 'Staff / admins'], ['alumni', 'Alumni']];
+// Alumni is no longer offered as an audience (an item that already has it keeps it; the label stays for display).
+export const AUDIENCE_OPTIONS = [['students', 'Students'], ['faculty', 'Faculty'], ['staff', 'Staff / admins']];
 export const PUBLIC_AUDIENCE_OPTION = ['public', 'Public (no sign-in)'];
 export const audienceText = (a) => Object.entries(a ?? {}).filter(([, on]) => on).map(([k]) => AUDIENCE_LABEL[k]).join(', ') || 'Nobody';

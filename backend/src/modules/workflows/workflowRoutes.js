@@ -12,6 +12,7 @@ import * as broadcasts from './broadcastService.js';
 import { getAttachmentForDownload } from './attachmentService.js';
 import { listAudit } from '../audit/auditService.js';
 import { trackFeature } from '../analytics/serverEvents.js';
+import { badRequest } from '../../utils/errors.js';
 
 const idParam = z.object({ id: z.string().uuid('Expected a record id.') });
 const attachmentSchema = z
@@ -67,11 +68,15 @@ const formFieldSchema = z.object({
   required: z.boolean().default(false),
   options: z.array(z.string().trim().max(120)).max(20).optional(),
 });
+// Audiences that new forms and resources may target. Alumni is no longer offered; a resource that already targets
+// alumni keeps that audience when edited (the update below accepts it only unchanged).
+const AUDIENCES = ['ALL', 'STUDENT', 'FACULTY', 'STAFF'];
+const LEGACY_AUDIENCES = [...AUDIENCES, 'ALUMNI'];
 const createFormSchema = z.object({
   title: z.string().trim().min(3).max(200),
   description: z.string().trim().max(2000).optional(),
   category: z.string().trim().max(60).optional(),
-  audience: z.enum(['ALL', 'STUDENT', 'FACULTY', 'STAFF', 'ALUMNI']).default('ALL'),
+  audience: z.enum(AUDIENCES).default('ALL'),
   requiresReview: z.boolean().default(false),
   closesAt: z.string().trim().max(40).optional().or(z.literal('')),
   fields: z.array(formFieldSchema).min(1).max(30),
@@ -86,7 +91,7 @@ const resourceSchema = z.object({
   title: z.string().trim().min(3).max(200),
   description: z.string().trim().max(2000).optional(),
   category: z.string().trim().max(60).optional(),
-  audience: z.enum(['ALL', 'STUDENT', 'FACULTY', 'STAFF', 'ALUMNI']).optional(),
+  audience: z.enum(AUDIENCES).optional(),
   url: z.string().trim().url('Enter a full link, e.g. https://…').max(500).optional().or(z.literal('')),
   fileLabel: z.string().trim().max(80).optional(),
   content: z.string().trim().max(10000).optional(),
@@ -185,8 +190,13 @@ workflowRoutes.post(
 workflowRoutes.patch(
   '/resources/:id',
   requireRole('FACULTY', 'ADMIN'),
-  validate({ params: idParam, body: resourceSchema.partial() }),
-  asyncHandler(async (req, res) => sendSuccess(res, await resources.updateResource(req.auth, req.params.id, req.body))),
+  validate({ params: idParam, body: resourceSchema.partial().extend({ audience: z.enum(LEGACY_AUDIENCES).optional() }) }),
+  asyncHandler(async (req, res) => {
+    if (req.body.audience === 'ALUMNI' && (await resources.resourceAudience(req.auth, req.params.id)) !== 'ALUMNI') {
+      throw badRequest('Alumni is no longer offered as an audience.', { fieldErrors: { audience: 'Choose another audience.' } });
+    }
+    return sendSuccess(res, await resources.updateResource(req.auth, req.params.id, req.body));
+  }),
 );
 workflowRoutes.get('/resources/:id', validate({ params: idParam }), asyncHandler(async (req, res) => sendSuccess(res, await resources.openResource(req.auth, req.params.id))));
 

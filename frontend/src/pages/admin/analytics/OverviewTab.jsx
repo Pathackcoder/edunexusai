@@ -3,7 +3,7 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import MuiButton from '@mui/material/Button';
-import LoginOutlinedIcon from '@mui/icons-material/LoginOutlined';
+import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
 import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
@@ -59,11 +59,11 @@ export function OverviewTab({ filters, refreshKey, goTo, live }) {
             {/* Row 1: the headline figures. */}
             <Row columns={{ xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' }}>
               <LiveUsersCard live={live} />
-              <Kpi title="Total logins" kpi={kpis.logins} format={formatNumber} icon={LoginOutlinedIcon} comparison={comparison}
-                info="Successful sign-ins in the selected period: each password or university (SSO) sign-in that opened a portal session counts once. Refreshing a session in the background, reopening a tab or visiting pages never counts as a login. Failed attempts are not counted. The role filter applies; the device filter does not (a sign-in carries no device)."
+              <Kpi title="Total distinct users" kpi={kpis.distinctUsers} format={formatNumber} icon={PeopleAltOutlinedIcon} comparison={comparison}
+                info="The number of different people who used the portal in the selected period. Each person counts once, however many times they signed in, reopened the portal or came back on another day. The role and device filters apply. Sign-in tracking itself is unchanged and shown under People & activity."
                 context={meta.sources?.demoIncluded
-                  ? `${formatNumber(meta.sources.real.logins)} real + ${formatNumber(meta.sources.demo.logins)} demo`
-                  : kpis.logins.value ? `${formatNumber(kpis.logins.sso)} university sign-in · ${formatNumber(kpis.logins.password)} password${kpis.logins.users != null ? ` · ${formatNumber(kpis.logins.users)} people` : ''}` : `In ${formatRange(meta.from, meta.to)}`} />
+                  ? `${formatNumber(meta.sources.real.people)} real + ${formatNumber(meta.sources.demo.people)} demo`
+                  : kpis.distinctUsers?.value ? 'Each person counted once, however often they signed in' : `In ${formatRange(meta.from, meta.to)}`} />
               <Kpi title="Peak concurrent users" kpi={kpis.peakConcurrent} format={formatNumber} icon={TrendingUpRoundedIcon} tone="info" comparison={comparison}
                 info="The highest number of people online at the same moment during the selected period (same definition as Concurrent active users, sampled every minute). Unlike the live figure, this is the record for the whole period. Role and device filters do not apply."
                 context={kpis.peakConcurrent.at ? `${formatDateTime(kpis.peakConcurrent.at, meta.timezone)}${meta.demo.included ? ` · ${kpis.peakConcurrent.real == null ? 'real not measured' : `${formatNumber(kpis.peakConcurrent.real)} real`} + ${formatNumber(kpis.peakConcurrent.demo)} demo` : ''}` : 'Nothing measured in this period'} />
@@ -77,7 +77,7 @@ export function OverviewTab({ filters, refreshKey, goTo, live }) {
               <UsageSplitPanel kind="browser" split={data.browsers} emptyText={emptyUsage} info={BROWSER_INFO} />
               <UsageSplitPanel kind="os" split={data.operatingSystems} emptyText={emptyUsage} info={OS_INFO} />
               <Box sx={{ gridColumn: { md: '1 / -1', xl: 'auto' } }}>
-                <Panel sx={{ height: '100%' }} title="Usage by Device" subtitle="Share of visits" info="Each visit comes from one kind of device, judged from the screen size and the kind of pointer (touch or mouse). Shares add up to 100% and use the same visit total as the browser and system charts."
+                <Panel period sx={{ height: '100%' }} title="Usage by Device" subtitle="Share of visits" info="Each visit comes from one kind of device, judged from the screen size and the kind of pointer (touch or mouse). Shares add up to 100% of the visits in the period."
                   action={<MuiButton size="small" endIcon={<ArrowForwardRoundedIcon />} onClick={() => goTo('devices')}>Details</MuiButton>}
                   table={<ChartTable columns={[{ key: 'label', label: 'Device' }, { key: 'visits', label: 'Visits' }, { key: 'share', label: 'Share' }]} rows={data.devices.rows.map((row) => ({ label: deviceLabel(row.key), visits: formatNumber(row.visits), share: formatPercent(row.share) }))} />}>
                   {data.devices.total > 0 ? (
@@ -85,7 +85,7 @@ export function OverviewTab({ filters, refreshKey, goTo, live }) {
                       <ShareBars format={formatPercent} rows={data.devices.rows.map((row) => ({
                         label: deviceLabel(row.key), value: row.share, color: ENTITY_COLORS[row.key],
                         suffix: `${formatNumber(row.visits)} ${row.visits === 1 ? 'visit' : 'visits'}`,
-                        tip: `${deviceLabel(row.key)}: ${formatNumber(row.visits)} of ${formatNumber(data.devices.total)} visits (${formatPercent(row.share)})`,
+                        tip: `${deviceLabel(row.key)}: ${formatNumber(row.visits)} of ${formatNumber(data.devices.classified)} visits (${formatPercent(row.share)})`,
                       }))} />
                       <Typography variant="caption" color="text.secondary">
                         {formatNumber(data.devices.total)} visits in {formatRange(meta.from, meta.to)}
@@ -99,7 +99,7 @@ export function OverviewTab({ filters, refreshKey, goTo, live }) {
 
             {/* Row 4: what people use. */}
             <Row columns={{ xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }}>
-              <Panel title="Most used features" info="Named portal features, ranked by the number of distinct people who used them. Adoption is that number as a share of everyone active in the period."
+              <Panel period title="Most used features" info="Named portal features, ranked by the number of distinct people who used them. Adoption is that number as a share of everyone active in the period."
                 action={<MuiButton size="small" endIcon={<ArrowForwardRoundedIcon />} onClick={() => goTo('features')}>All features</MuiButton>}>
                 {noUsage ? <EmptyNote>{emptyUsage}</EmptyNote> : (
                   <Scroll>
@@ -112,7 +112,7 @@ export function OverviewTab({ filters, refreshKey, goTo, live }) {
                   </Scroll>
                 )}
               </Panel>
-              <Panel title="Most visited pages" info="Pages ranked by how often they were opened in the period. People is the number of distinct people who opened the page."
+              <Panel period title="Most visited pages" info="Pages ranked by how often they were opened in the period. People is the number of distinct people who opened the page."
                 action={<MuiButton size="small" endIcon={<ArrowForwardRoundedIcon />} onClick={() => goTo('pages')}>All pages</MuiButton>}>
                 {noUsage ? <EmptyNote>{emptyUsage}</EmptyNote> : (
                   <Scroll>

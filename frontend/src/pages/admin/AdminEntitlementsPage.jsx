@@ -12,8 +12,11 @@ import TableHead from '@mui/material/TableHead';
 import TableBody from '@mui/material/TableBody';
 import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import { alpha } from '@mui/material/styles';
+import { ResponsiveTableContainer } from '../../components/common/ResponsiveTable';
+import { alpha, useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import InputAdornment from '@mui/material/InputAdornment';
+import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import WidgetsOutlinedIcon from '@mui/icons-material/WidgetsOutlined';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -41,6 +44,8 @@ export const AdminEntitlementsPage = () => {
   const [persona, setPersona] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
+  // Phones get purpose-built widget cards; from `sm` up the table below is unchanged.
+  const isPhone = useMediaQuery(useTheme().breakpoints.down('sm'), { noSsr: true });
   const audiences = [...(data?.tiers ?? []), { id: 'FACULTY', name: 'Faculty' }];
   const selected = persona || data?.tiers?.[0]?.id;
   const tiers = audiences.filter((tier) => tier.id === selected);
@@ -71,6 +76,8 @@ export const AdminEntitlementsPage = () => {
   };
 
   const changeCount = Object.keys(pending).length;
+  // The phone cards show the same filtered list as the table.
+  const visibleWidgets = widgets.filter((widget) => `${widget.label} ${widget.category}`.toLowerCase().includes(search.toLowerCase()) && (status === 'all' || isEnabled(selected, widget.key) === (status === 'on')));
 
   const handleSave = async () => {
     setSaving(true);
@@ -114,6 +121,25 @@ export const AdminEntitlementsPage = () => {
               </Stack>
             </Alert>
 
+            {isPhone ? (
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.25 }}>
+                <TextField
+                  size="small"
+                  placeholder="Search widgets"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  inputProps={{ 'aria-label': 'Search widgets' }}
+                  InputProps={{ startAdornment: <InputAdornment position="start"><SearchRoundedIcon sx={{ fontSize: 19, color: 'grey.400' }} /></InputAdornment> }}
+                  sx={{ gridColumn: '1 / -1' }}
+                />
+                <TextField select size="small" label="Persona" value={selected ?? ''} onChange={(e) => setPersona(e.target.value)}>
+                  {audiences.map((tier) => <MenuItem key={tier.id} value={tier.id}>{tier.name}</MenuItem>)}
+                </TextField>
+                <TextField select size="small" label="Widget state" value={status} onChange={(e) => setStatus(e.target.value)}>
+                  <MenuItem value="all">All widgets</MenuItem><MenuItem value="on">Enabled</MenuItem><MenuItem value="off">Disabled</MenuItem>
+                </TextField>
+              </Box>
+            ) : (
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <TextField select label="Persona" value={selected ?? ''} onChange={(e) => setPersona(e.target.value)}>
                 {audiences.map((tier) => <MenuItem key={tier.id} value={tier.id}>{tier.name}</MenuItem>)}
@@ -123,8 +149,46 @@ export const AdminEntitlementsPage = () => {
                 <MenuItem value="all">All widgets</MenuItem><MenuItem value="on">Enabled</MenuItem><MenuItem value="off">Disabled</MenuItem>
               </TextField>
             </Stack>
+            )}
+            {isPhone ? (
+              <Stack spacing={1.25}>
+                {visibleWidgets.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 3 }}>No widgets match these filters.</Typography>}
+                {visibleWidgets.map((widget) => (
+                  <Card key={widget.id} component="article" aria-label={widget.label} sx={{ p: 1.75 }}>
+                    <Stack direction="row" spacing={1.5} alignItems="flex-start">
+                      <Box sx={{ width: 34, height: 34, borderRadius: 2, bgcolor: 'primary.lighter', color: 'primary.main', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                        <WidgetsOutlinedIcon sx={{ fontSize: 18 }} />
+                      </Box>
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <Typography variant="subtitle2" component="h2" sx={{ fontWeight: 600, lineHeight: 1.35 }}>{widget.label}</Typography>
+                        <Box component="code" sx={{ display: 'block', fontSize: '0.6875rem', color: 'text.secondary', overflowWrap: 'anywhere', mt: 0.25 }}>{widget.key}</Box>
+                      </Box>
+                      <Badge variant="neutral" sx={{ flexShrink: 0 }}>{widget.category}</Badge>
+                    </Stack>
+                    <Stack sx={{ mt: 1.25, borderTop: 1, borderColor: 'divider' }}>
+                      {tiers.map((tier) => {
+                        const enabled = isEnabled(tier.id, widget.key);
+                        const dirty = cellKey(tier.id, widget.key) in pending;
+                        return (
+                          <Stack key={tier.id} component="label" direction="row" alignItems="center" justifyContent="space-between" spacing={1} sx={{ pt: 0.75, cursor: 'pointer' }}>
+                            <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>
+                              <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>{tier.name}</Typography>
+                              {dirty && <Badge variant="primary">Unsaved</Badge>}
+                            </Stack>
+                            <Stack direction="row" alignItems="center" spacing={0.5}>
+                              <Typography variant="caption" sx={{ fontWeight: 600, color: enabled ? 'success.main' : 'text.secondary', minWidth: 22, textAlign: 'right' }}>{enabled ? 'On' : 'Off'}</Typography>
+                              <Switch checked={enabled} disabled={saving} onChange={() => toggle(tier.id, widget.key)} inputProps={{ 'aria-label': `${widget.label} for ${tier.name}` }} color="success" />
+                            </Stack>
+                          </Stack>
+                        );
+                      })}
+                    </Stack>
+                  </Card>
+                ))}
+              </Stack>
+            ) : (
             <Card>
-              <TableContainer sx={{ borderRadius: 0 }}>
+              <ResponsiveTableContainer sx={{ borderRadius: 0 }}>
                 <Table sx={{ minWidth: 640 }}>
                   <TableHead>
                     <TableRow>
@@ -186,8 +250,9 @@ export const AdminEntitlementsPage = () => {
                     ))}
                   </TableBody>
                 </Table>
-              </TableContainer>
+              </ResponsiveTableContainer>
             </Card>
+            )}
           </Stack>
         </Box>
       )}

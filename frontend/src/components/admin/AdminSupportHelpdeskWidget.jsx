@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -17,19 +18,45 @@ import { useApiQuery } from '../../hooks/useApiQuery';
 import { adminOpsApi, workflowApi } from '../../services/api';
 import { TicketThread } from '../../pages/help/SupportTicketsPage';
 import { statusTone, PRIORITY_TONES } from '../workflows/status';
+import { phoneSegmentedSx } from '../common/phoneLayout';
 
 /** Help desk queue: tickets opened by students and faculty from Help & Support. */
 export const AdminSupportHelpdeskWidget = ({ onChanged }) => {
   const { showToast } = useToast();
   const [status, setStatus] = useState('OPEN');
-  const [selectedId, setSelectedId] = useState(null);
+  // The open ticket is in the address (?ticket=<id>), so a notification's "View details" opens that ticket.
+  const [params, setParams] = useSearchParams();
+  const selectedId = params.get('ticket');
+  const setSelectedId = (id) => setParams((current) => {
+    const next = new URLSearchParams(current);
+    if (id) next.set('ticket', id);
+    else next.delete('ticket');
+    return next;
+  }, { replace: true });
   const { data, loading, error, refetch, setData } = useApiQuery(() => adminOpsApi.listTickets({ status }), [status]);
   const tickets = data?.tickets ?? [];
   const summary = data?.summary ?? {};
-  const selected = tickets.find((ticket) => ticket.id === selectedId) ?? null;
+  // A linked ticket outside the current filter (e.g. already resolved) is loaded on its own.
+  const listed = tickets.find((ticket) => ticket.id === selectedId) ?? null;
+  const [loaded, setLoaded] = useState(null);
+  useEffect(() => {
+    if (!selectedId || listed || loading || loaded?.id === selectedId) return undefined;
+    let active = true;
+    workflowApi.getTicket(selectedId)
+      .then((ticket) => { if (active) setLoaded(ticket); })
+      .catch((caught) => {
+        if (!active) return;
+        showToast(caught?.status === 404 ? 'That ticket no longer exists.' : caught.message, 'error');
+        setSelectedId(null);
+      });
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, listed, loading, loaded?.id]);
+  const selected = listed ?? (loaded?.id === selectedId ? loaded : null);
 
   const replace = (updated) => {
     setData((current) => ({ ...current, tickets: current.tickets.map((ticket) => (ticket.id === updated.id ? updated : ticket)) }));
+    setLoaded((current) => (current?.id === updated.id ? updated : current));
     onChanged?.();
   };
   const setTicketStatus = async (next) => {
@@ -64,7 +91,7 @@ export const AdminSupportHelpdeskWidget = ({ onChanged }) => {
               </Box>
             ))}
           </Box>
-          <FilterChips ariaLabel="Ticket status" value={status} onChange={setStatus} options={[{ id: 'OPEN', label: 'Open' }, { id: 'AWAITING_USER', label: 'Awaiting user' }, { id: 'RESOLVED', label: 'Resolved' }, { id: 'ALL', label: 'All' }]} />
+          <FilterChips ariaLabel="Ticket status" sx={phoneSegmentedSx(2)} value={status} onChange={setStatus} options={[{ id: 'OPEN', label: 'Open' }, { id: 'AWAITING_USER', label: 'Awaiting user' }, { id: 'RESOLVED', label: 'Resolved' }, { id: 'ALL', label: 'All' }]} />
           <DataState loading={loading} error={error} onRetry={refetch} minHeight={120} loadingLabel="Loading tickets…">
             {() =>
               tickets.length === 0 ? (

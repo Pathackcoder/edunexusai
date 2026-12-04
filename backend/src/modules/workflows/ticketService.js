@@ -81,6 +81,9 @@ async function presentMany(rows) {
   return rows.map((row) => present(row, files.get(row.id) ?? []));
 }
 
+/** Where an administrator's ticket notification opens: the help desk queue with that ticket's details. */
+export const adminTicketLink = (id) => `/admin?ops=support&ticket=${encodeURIComponent(id)}`;
+
 async function load(auth, id) {
   const ticket = await prisma.supportTicket.findFirst({ where: { id, tenantId: auth.tenantId }, include });
   if (!ticket) throw notFound('Ticket not found.');
@@ -123,7 +126,7 @@ export async function createTicket(auth, { category, subject, description, prior
         title: `New support ticket ${created.reference}`,
         message: `${auth.firstName} ${auth.lastName} · ${category}: ${subject}`,
         priority: priority === 'HIGH' || priority === 'URGENT' ? 'high' : 'normal',
-        link: '/admin?ops=support',
+        link: adminTicketLink(created.id),
         sourceType: 'SUPPORT_TICKET',
         sourceRefId: created.id,
         createdByUserId: auth.userId,
@@ -174,7 +177,7 @@ export async function replyToTicket(auth, id, { body }) {
           tenantId: auth.tenantId,
           title: `New reply on ${ticket.reference}`,
           message: `${auth.firstName} ${auth.lastName}: ${body.slice(0, 160)}`,
-          link: '/admin?ops=support',
+          link: adminTicketLink(id),
           sourceType: 'SUPPORT_TICKET',
           sourceRefId: id,
           createdByUserId: auth.userId,
@@ -242,7 +245,7 @@ export async function updateTicketStatus(auth, id, { status, note }) {
           tenantId: auth.tenantId,
           title: `${ticket.reference} ${STATUS_LABELS[status].toLowerCase()} by requester`,
           message: ticket.subject,
-          link: '/admin?ops=support',
+          link: adminTicketLink(id),
           sourceType: 'SUPPORT_TICKET',
           sourceRefId: id,
           createdByUserId: auth.userId,

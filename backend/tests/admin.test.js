@@ -215,7 +215,8 @@ describe('admin entitlements', () => {
     assert.equal(status, 200);
     assert.deepEqual(
       body.data.map((role) => role.key).sort(),
-      ['ADMIN', 'ALUMNI', 'FACULTY', 'STAFF', 'STUDENT'],
+      ['ADMIN', 'FACULTY', 'STAFF', 'STUDENT'],
+      'Alumni is no longer offered and nobody holds it, so it is not listed',
     );
     assert.deepEqual(body.data.filter((role) => role.category === 'ADMINISTRATIVE').map((role) => role.key), ['ADMIN']);
     assert.ok(body.data.every((role) => typeof role.userCount === 'number'));

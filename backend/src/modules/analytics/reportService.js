@@ -277,9 +277,11 @@ export async function sourceBreakdown(ctx) {
 }
 
 /**
- * Visits split by one property of the visit (device class, browser or operating system). All three use the same
- * total (visits that started in the range), so their shares are directly comparable; a visit recorded before browser
- * and system were measured is counted as Unknown rather than left out.
+ * Visits split by one property of the visit (device class, browser or operating system), in mutually exclusive
+ * categories. `total` is every visit that started in the range (unchanged by the split). A visit recorded before
+ * browser and system were measured has no category and none is guessed (it is not Unknown, which means a measured
+ * browser that could not be identified): it is left out of the rows and counted in `notRecorded`. Shares are of the
+ * classified visits (`classified`, the sum of the rows), so counts and percentages always reconcile.
  */
 export async function visitDistribution(ctx, dimension) {
   const scoped = { ...ctx, device: dimension === 'device' ? null : ctx.device };
@@ -301,21 +303,22 @@ export async function visitDistribution(ctx, dimension) {
   }
   const counts = new Map(rows.map((row) => [row.key, row.visits]));
   const recorded = [...counts.values()].reduce((sum, value) => sum + value, 0);
-  // Visits from before browser and system were measured have no category: they are shown under Unknown, so each
-  // chart still adds up to the visit total, and reported separately as `notRecorded`.
+  const classified = keys.reduce((sum, key) => sum + (counts.get(key) ?? 0), 0);
+  // Visits from before browser and system were measured have no category: excluded from the rows and the shares.
   const notRecorded = dimension === 'device' ? 0 : Math.max(0, total.visits - recorded);
-  if (notRecorded) counts.set('UNKNOWN', (counts.get('UNKNOWN') ?? 0) + notRecorded);
   return {
     total: total.visits,
+    classified,
     notRecorded,
-    rows: keys.map((key) => ({ key, visits: counts.get(key) ?? 0, share: ratio(counts.get(key) ?? 0, total.visits) })),
+    rows: keys.map((key) => ({ key, visits: counts.get(key) ?? 0, share: ratio(counts.get(key) ?? 0, classified) })),
   };
 }
 
 export async function overviewReport(ctx) {
   const comparable = Boolean(ctx.startedOn) && ctx.prevFrom >= ctx.startedOn;
-  const [current, logins, previousLogins, peak, previousPeak, browsers, systems, devices] = await Promise.all([
-    periodTotals(ctx, ctx.from, ctx.to), loginTotals(ctx), comparable ? loginTotals(ctx, ctx.prevFrom, ctx.prevTo) : null,
+  const [current, previous, logins, previousLogins, peak, previousPeak, browsers, systems, devices] = await Promise.all([
+    periodTotals(ctx, ctx.from, ctx.to), comparable ? periodTotals(ctx, ctx.prevFrom, ctx.prevTo) : null,
+    loginTotals(ctx), comparable ? loginTotals(ctx, ctx.prevFrom, ctx.prevTo) : null,
     peakConcurrency(ctx), comparable ? peakConcurrency(ctx, ctx.prevFrom, ctx.prevTo) : null,
     visitDistribution(ctx, 'browser'), visitDistribution(ctx, 'os'), visitDistribution(ctx, 'device'),
   ]);
@@ -328,6 +331,9 @@ export async function overviewReport(ctx) {
       logins: { ...withChange(logins.total, previousLogins ? previousLogins.total : null), sso: logins.sso, password: logins.password, users: logins.users },
       peakConcurrent: { ...withChange(peak?.users ?? null, previousPeak ? previousPeak.users : null), at: peak?.at ?? null, real: peak?.real ?? null, demo: peak?.demo ?? null },
       activeUsers: { value: current.users },
+      // Distinct people who used the portal in the period (each person once, however often they signed in or came
+      // back), with the role and device filters applied; compared with the previous period when it was measured.
+      distinctUsers: withChange(current.users, previous ? previous.users : null),
       returningRate: { value: current.returningRate },
       visits: { value: current.visits },
     },

@@ -40,13 +40,13 @@ export function DevicesTab({ filters, refreshKey, goTo }) {
               <UsageSplitPanel kind="os" split={data.operatingSystems} info={OS_INFO} />
             </Grid2>
 
-            <Grid2 ratio="2fr 3fr" align="start">
+            <Grid2 ratio="2fr 3fr">
               <Stack spacing={2}>
-              <Panel title="Visits by device" subtitle="Share of visits" info="Phone, tablet or computer, judged only from the screen size and whether the main pointer is a finger (no device model is collected). People can use more than one device, so the People figures can overlap."
+              <Panel period grow centered title="Visits by device" subtitle="Share of visits" info="Phone, tablet or computer, judged only from the screen size and whether the main pointer is a finger (no device model is collected). People can use more than one device, so the People figures can overlap."
                 table={<ChartTable columns={[{ key: 'label', label: 'Device' }, { key: 'share', label: 'Share of visits' }, { key: 'visits', label: 'Visits' }, { key: 'users', label: 'People' }, { key: 'time', label: 'Visit length' }]} rows={data.distribution.map((row) => ({ label: deviceLabel(row.device), share: formatPercent(row.share), visits: formatNumber(row.visits), users: formatNumber(row.users), time: formatDuration(row.averageVisitMs) }))} />}>
                 <ShareBars rows={data.distribution.map((row) => ({ label: deviceLabel(row.device), value: row.share, color: ENTITY_COLORS[row.device], suffix: `${formatNumber(row.visits)} ${row.visits === 1 ? 'visit' : 'visits'} · ${formatNumber(row.users)} ${row.users === 1 ? 'person' : 'people'}${row.averageVisitMs != null ? ` · ${formatDuration(row.averageVisitMs)} a visit` : ''}` }))} format={formatPercent} />
               </Panel>
-              <Panel title="Device mix by role" subtitle="Share of each role's visits" info="For people holding each role: how their visits divide between devices. Each row adds up to 100%; rows overlap for people with more than one role, so they are not stacked together.">
+              <Panel period title="Device mix by role" subtitle="Share of each role's visits" info="For people holding each role: how their visits divide between devices. Each row adds up to 100%; rows overlap for people with more than one role, so they are not stacked together.">
                 {data.byRole === null ? <Typography variant="body2" color="text.secondary">Available for periods within the last 90 days.</Typography> : (
                   <RankTable
                     ariaLabel="Device mix by role"
@@ -62,11 +62,11 @@ export function DevicesTab({ filters, refreshKey, goTo }) {
               </Panel>
               </Stack>
               <Stack spacing={2}>
-              <Panel title="Visits per day by device" info="Each visit has exactly one device, so the segments add up to the day's visits."
+              <Panel period title="Visits per day by device" info="Each visit has exactly one device, so the segments add up to the day's visits."
                 table={<ChartTable columns={[{ key: 'tip', label: 'Day' }, ...series.map((item) => ({ key: item.key, label: item.label }))]} rows={trend.map((row) => ({ tip: row.tip, ...Object.fromEntries(series.map((item) => [item.key, formatNumber(row[item.key] ?? 0)])) }))} />}>
                 <StackedBars data={trend} series={series} height={200} ariaLabel="Visits per day by device" />
               </Panel>
-              <Panel title="How long visits last" info="Visits grouped by the time between their first and last activity."
+              <Panel period title="How long visits last" info="Visits grouped by the time between their first and last activity."
                 table={<ChartTable columns={[{ key: 'label', label: 'Visit length' }, { key: 'visits', label: 'Visits' }, { key: 'share', label: 'Share' }]} rows={data.durations.map((row) => ({ label: BUCKET_LABELS[row.bucket], visits: formatNumber(row.visits), share: formatPercent(row.share) }))} />}>
                 {data.durations.length ? <BarChart width={640} height={200} data={data.durations.map((row) => ({ label: BUCKET_LABELS[row.bucket], value: row.visits, note: formatPercent(row.share) }))} format={formatNumber} ariaLabel="Visits by length" /> : <Typography variant="body2" color="text.secondary">No visits recorded.</Typography>}
               </Panel>

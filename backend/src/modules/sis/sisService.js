@@ -278,6 +278,27 @@ export async function calendar(auth, query = {}) {
 }
 
 /**
+ * What the academic calendar needs to open on the right month: the institution's timezone (CampusCore's, else the
+ * portal's tenants.timezone) and today's date there. Dates are decided in that zone, never the browser's or server's.
+ */
+export async function calendarMeta(auth) {
+  assertTenant(auth);
+  const fromSis = sisConfigured() ? await withSis((s) => institutionTimezone(s)).catch(() => null) : null;
+  const tenant = fromSis ? null : await prisma.tenant.findUnique({ where: { id: auth.tenantId }, select: { timezone: true } });
+  const zone = validZone(fromSis) ?? validZone(tenant?.timezone) ?? 'UTC';
+  return { timezone: zone, today: new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) };
+}
+const validZone = (zone) => {
+  if (!zone) return null;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: zone });
+    return zone;
+  } catch {
+    return null;
+  }
+};
+
+/**
  * The academic calendar for the public landing page (no sign-in): only for the institution the SIS
  * connection belongs to, and only the categories a visitor needs (no internal deadlines such as
  * faculty grade submission). Same CampusCore read as the signed-in calendar.

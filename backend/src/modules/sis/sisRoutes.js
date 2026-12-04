@@ -30,6 +30,8 @@ sisRoutes.get('/me/profile', asyncHandler(async (req, res) => sendSuccess(res, a
 sisRoutes.get('/me/overview', requireStudentProfile, validate({ query: termQuery }), asyncHandler(async (req, res) => sendSuccess(res, await sis.studentOverview(req.auth, req.validatedQuery))));
 
 /* ---------- institution-wide reads ---------- */
+// Today's date and the timezone the calendar is shown in (additive; /calendar itself is unchanged).
+sisRoutes.get('/calendar/meta', asyncHandler(async (req, res) => sendSuccess(res, await sis.calendarMeta(req.auth))));
 sisRoutes.get(
   '/calendar',
   validate({ query: z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), termId: sisId.optional(), category: z.string().max(40).optional() }) }),

@@ -55,7 +55,9 @@ describe('analytics page catalogue', () => {
     const student = [...read('../src/pages/dashboard/StudentDashboard.jsx').matchAll(/key: '(dashboard\.[a-z_]+)'/g)].map((match) => match[1]);
     const faculty = [...read('../src/pages/faculty/FacultyDashboardPage.jsx').matchAll(/key: '(faculty\.[a-z_]+)'/g)].map((match) => match[1]);
     assert.ok(student.length >= 9 && faculty.length >= 9);
-    for (const key of [...student, ...faculty, ...ADMIN_SECTIONS.map((s) => s.key), ...staffWidgets.map((w) => w.key), ...alumniWidgets.map((w) => w.key)]) assert.ok(keys.has(key), `${key} is not in the analytics catalogue`);
+    for (const key of [...student, ...faculty, ...ADMIN_SECTIONS.map((s) => s.key), ...staffWidgets.map((w) => w.key)]) assert.ok(keys.has(key), `${key} is not in the analytics catalogue`);
+    // Alumni is no longer offered, so its dashboard widgets are not an analytics segment.
+    for (const key of alumniWidgets.map((w) => w.key)) assert.ok(!keys.has(key), `${key} should not be tracked`);
     for (const key of faculty) assert.ok(facultyWidgets.some((widget) => widget.key === key) || keys.has(key));
     assert.equal(keys.size, WIDGETS.length);
   });

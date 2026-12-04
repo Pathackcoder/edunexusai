@@ -133,6 +133,11 @@ export async function createResource(auth, payload) {
   });
 }
 
+/** The resource's current audience in the caller's tenant (null when there is no such resource). */
+export async function resourceAudience(auth, id) {
+  return (await prisma.portalResource.findFirst({ where: { id, tenantId: auth.tenantId }, select: { audience: true } }))?.audience ?? null;
+}
+
 export async function updateResource(auth, id, payload) {
   const existing = await prisma.portalResource.findFirst({ where: { id, tenantId: auth.tenantId } });
   if (!existing) throw notFound('Resource not found.');

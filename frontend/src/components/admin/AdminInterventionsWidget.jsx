@@ -12,6 +12,7 @@ import { DataState } from '../common/DataState';
 import { useToast } from '../common/Toast';
 import { useApiQuery } from '../../hooks/useApiQuery';
 import { adminOpsApi, interventionApi } from '../../services/api';
+import { phoneSegmentedSx } from '../common/phoneLayout';
 
 const TYPE_TONE = { ATTENDANCE: 'warning', MISSING_WORK: 'danger', ACADEMIC_CONCERN: 'danger', FOLLOW_UP: 'info', ADVISING: 'purple', REFERRAL: 'purple', TASK: 'neutral' };
 
@@ -50,7 +51,7 @@ export const AdminInterventionsWidget = () => {
             </Box>
           ))}
         </Box>
-        <FilterChips ariaLabel="Flag status" value={status} onChange={setStatus} options={[{ id: 'OPEN', label: 'Open' }, { id: 'RESOLVED', label: 'Resolved' }, { id: 'ALL', label: 'All' }]} />
+        <FilterChips ariaLabel="Flag status" sx={phoneSegmentedSx(3)} value={status} onChange={setStatus} options={[{ id: 'OPEN', label: 'Open' }, { id: 'RESOLVED', label: 'Resolved' }, { id: 'ALL', label: 'All' }]} />
         <DataState loading={loading} error={error} onRetry={refetch} minHeight={100}>
           {() => (
             <Stack spacing={1}>

@@ -331,12 +331,11 @@ describe('the institution’s mapping rules decide community roles; never admini
     const first = await ssoSignIn(claimsFor(people.nina, { student_number: 'SSO-S-3', realm_access: { roles: ['learner'] } }));
     assert.equal(first.status, 200);
     assert.deepEqual(await rolesOf(people.nina), ['STUDENT']);
+    // Alumni is no longer offered: an (older) "alumni" mapping rule grants nothing, so STUDENT (created by the
+    // provider) is withdrawn and the account is left with no role.
     const second = await ssoSignIn(claimsFor(people.nina, { realm_access: { roles: ['alumni'] } }));
-    assert.equal(second.status, 200);
-    assert.deepEqual(await rolesOf(people.nina), ['ALUMNI'], 'STUDENT (created by the provider) went; ALUMNI arrived');
-    assert.deepEqual(second.session.user.contexts.map((c) => c.key), ['alumni']);
-    const third = await ssoSignIn(claimsFor(people.nina, { realm_access: { roles: [] } }));
-    assert.equal(third.error, 'NO_ACCESS', 'an account left with no role gets no session');
+    assert.equal(second.error, 'NO_ACCESS', 'an account left with no role gets no session');
+    assert.deepEqual(await rolesOf(people.nina), [], 'STUDENT went; ALUMNI was not granted');
   });
 
   it('a role assigned in the portal is never removed by a sign-in', async () => {
@@ -408,7 +407,7 @@ describe('alumni: an administrator-verified link, roles from the mapping rules',
     assert.equal((await link({ providerId: provider.id, subject: 'kc-alumna-1', verificationNote: 'Checked the ID card in person.' }, people.sam.user.id)).status, 409, 'a subject belongs to one account');
   });
 
-  it('she signs in; the provider’s "alumni" value grants ALUMNI and nothing academic', async () => {
+  it('she signs in and keeps her existing ALUMNI role; the provider grants nothing academic (and no longer asserts ALUMNI)', async () => {
     const result = await ssoSignIn(almaClaims({ realm_access: { roles: ['alumni', 'learner', 'faculty', 'it-admins'] } }));
     assert.equal(result.status, 200, JSON.stringify(result));
     assert.deepEqual(await rolesOf(alma), ['ALUMNI']);
@@ -417,7 +416,7 @@ describe('alumni: an administrator-verified link, roles from the mapping rules',
     assert.deepEqual(evaluation.withheld.map((w) => `${w.role}:${w.reason}`).sort(), ['FACULTY:NO_FACULTY_RECORD', 'STUDENT:NO_STUDENT_RECORD']);
     assert.ok(evaluation.unknown.includes('realm_access.roles=it-admins'));
     const sources = await prisma.roleAssignmentSource.findMany({ where: { userId: alma.user.id, roleKey: 'ALUMNI' } });
-    assert.ok(sources.some((s) => s.source === 'IDP' && s.providerId === provider.id), 'the provider now also asserts ALUMNI');
+    assert.ok(!sources.some((s) => s.source === 'IDP'), 'Alumni is no longer offered: a provider never asserts it');
     for (const path of ['/dashboard/student', '/sis/me/overview', '/faculty/dashboard', '/lms/me/moodle/courses', '/admin/users']) {
       assert.equal((await api(path, { token: result.session.accessToken })).status, 403, path);
     }

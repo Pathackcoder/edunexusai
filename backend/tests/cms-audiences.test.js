@@ -6,7 +6,8 @@ import { createMultiRoleUser, loginFixture, removeMultiRoleUsers } from './helpe
 
 /**
  * The Alumni and Public CMS audiences, against the in-process CMS stub (never the real Strapi).
- * Alumni see only what is published for alumni; the signed-out landing page sees only what is
+ * Alumni is no longer offered: new content cannot target it, but content published for alumni before (seeded here
+ * directly) still reaches only an account that already holds the role. The signed-out landing page sees only what is
  * published for the public; neither ever sees another audience's content, drafts or forms.
  */
 
@@ -31,12 +32,14 @@ before(async () => {
     return res.body.data.id;
   };
   await mk('announcement', { title: 'Students only', body: 'x', audiences: { ...NONE, students: true } });
-  await mk('announcement', { title: 'Alumni reunion (demo)', body: 'x', audiences: { ...NONE, alumni: true } });
+  // Published for alumni before the audience was retired (it can no longer be created through the Studio).
+  const legacy = { audienceStudents: false, audienceFaculty: false, audienceStaff: false, audienceAlumni: true, audiencePublic: false };
+  stub.seed('announcement', 'demo-university', { title: 'Alumni reunion (demo)', summary: '', body: 'x', bodyFormat: 'markdown', category: 'general', priority: 'normal', pinned: false, ...legacy });
   await mk('announcement', { title: 'Open day (demo)', body: 'x', audiences: { ...NONE, public: true } });
   await mk('announcement', { title: 'Legacy three-audience item', body: 'x', audiences: { students: true, faculty: true, staff: true } });
   await mk('faq', { question: 'How do I apply?', answer: 'Online.', audiences: { ...NONE, public: true } });
   await mk('page', { title: 'Visit us', slug: 'visit-us', summary: 'Tours', template: 'information', audiences: { ...NONE, public: true }, layout: { root: { props: {} }, content: [] } });
-  await mk('page', { title: 'Alumni giving', slug: 'alumni-giving', summary: 'Give', template: 'information', audiences: { ...NONE, alumni: true }, layout: { root: { props: {} }, content: [] } });
+  stub.seed('page', 'demo-university', { title: 'Alumni giving', slug: 'alumni-giving', summary: 'Give', template: 'information', showInNav: false, sortOrder: 0, layout: { root: { props: {} }, content: [] }, ...legacy });
 });
 
 after(async () => {
@@ -76,7 +79,21 @@ describe('alumni audience', () => {
     assert.equal(res.status, 400);
   });
 
-  it('the studio shows and round-trips both new audiences', async () => {
+  it('the studio no longer offers alumni: new content cannot target it; a legacy item keeps it; it is never added', async () => {
+    const created = await api('/studio/announcement', { method: 'POST', token: tokens.admin, body: { title: 'New alumni item', body: 'x', audiences: { ...NONE, alumni: true } } });
+    assert.equal(created.status, 400);
+    assert.match(created.body.error.details.fieldErrors['audiences.alumni'], /no longer offered/);
+    const list = (await api('/studio/announcement', { token: tokens.admin })).body.data;
+    const legacy = list.find((a) => a.title === 'Alumni reunion (demo)');
+    assert.equal(legacy.audiences.alumni, true);
+    const kept = await api(`/studio/announcement/${legacy.id}`, { method: 'PUT', token: tokens.admin, body: { title: 'Alumni reunion (demo)', body: 'edited', audiences: legacy.audiences } });
+    assert.equal(kept.status, 200, 'an existing alumni item can still be edited');
+    const other = list.find((a) => a.title === 'Students only');
+    const added = await api(`/studio/announcement/${other.id}`, { method: 'PUT', token: tokens.admin, body: { title: 'Students only', body: 'x', audiences: { ...other.audiences, alumni: true } } });
+    assert.equal(added.status, 400, 'alumni cannot be added to an item');
+  });
+
+  it('the studio shows and round-trips the public audience', async () => {
     const list = (await api('/studio/announcement', { token: tokens.admin })).body.data;
     const item = list.find((a) => a.title === 'Open day (demo)');
     assert.deepEqual(item.audiences, { ...NONE, public: true });

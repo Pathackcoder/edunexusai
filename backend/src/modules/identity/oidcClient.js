@@ -15,12 +15,20 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
  */
 
 export class OidcError extends Error {
-  constructor(code, message) {
+  /** `reason`: the underlying library's error code and message (never token content), for the server log only. */
+  constructor(code, message, { reason = null } = {}) {
     super(message);
     this.name = 'OidcError';
     this.code = code;
+    this.reason = reason;
   }
 }
+
+/**
+ * Why openid-client refused a response: its error code (e.g. OAUTH_JWT_TIMESTAMP_CHECK_FAILED, or the provider's
+ * OAuth error such as invalid_grant) and its fixed message. The error's attached claims or response body are not used.
+ */
+const reasonOf = (error) => [error?.code ?? error?.error ?? error?.name, String(error?.error_description ?? error?.message ?? '').slice(0, 200)].filter(Boolean).join(': ');
 
 export const TRANSACTION_TTL_MS = 10 * 60_000;
 const DISCOVERY_TTL_MS = 10 * 60_000;
@@ -111,7 +119,7 @@ export async function completeLogin(provider, { callbackUrl, transaction, client
       idTokenExpected: true,
     });
   } catch (error) {
-    throw new OidcError('TOKEN_REJECTED', `The identity provider's response could not be verified (${error.code ?? error.error ?? error.name}).`);
+    throw new OidcError('TOKEN_REJECTED', `The identity provider's response could not be verified (${error.code ?? error.error ?? error.name}).`, { reason: reasonOf(error) });
   }
   const claims = tokens.claims();
   if (!claims?.sub) throw new OidcError('TOKEN_REJECTED', 'The identity provider did not identify the user.');

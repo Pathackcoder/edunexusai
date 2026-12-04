@@ -66,7 +66,7 @@ export function StudioMedia() {
           <Typography variant="h4" component="h2">Media</Typography>
           <Typography variant="body2" color="text.secondary">Images for pages, banners and cards (PNG, JPEG, WebP or GIF, up to 3 MB). You can also upload straight from an Image block in the page editor.</Typography>
         </Box>
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ xs: 'stretch', sm: 'center' }}>
           <TextField size="small" label="Alt text (describe the image)" value={alt} onChange={(e) => setAlt(e.target.value)} inputProps={{ maxLength: 200 }} />
           <MuiButton variant="contained" startIcon={<UploadRoundedIcon />} disabled={busy} onClick={() => input.current?.click()}>{busy ? 'Uploading…' : 'Upload image'}</MuiButton>
           <input ref={input} type="file" accept={ACCEPT.join(',')} hidden onChange={(e) => upload(e.target.files?.[0])} />

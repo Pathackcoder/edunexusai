@@ -20,7 +20,8 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { FilterChips } from '../../components/common/FilterChips';
 import { Button } from '../../components/common/Button';
 import { IconTile } from '../../components/common/IconTile';
-import { PRESETS, formatAgo, formatDay, formatNumber } from '../../components/analytics/format.js';
+import { PRESETS, formatAgo, formatDay, formatNumber, periodLabel } from '../../components/analytics/format.js';
+import { PeriodContext } from '../../components/analytics/parts';
 import { DEVICE_OPTIONS, ROLE_OPTIONS, SourcesContext, deviceLabel, roleLabel } from './analytics/shared';
 import { LIVE_POLL_MS, usePolling } from './analytics/LivePanels';
 import { OverviewTab } from './analytics/OverviewTab';
@@ -32,6 +33,7 @@ import { CommunicationTab } from './analytics/CommunicationTab';
 import { IntegrationsTab } from './analytics/IntegrationsTab';
 import { HealthTab } from './analytics/HealthTab';
 import { ANALYTICS_BASE, ANALYTICS_SECTIONS, analyticsSection } from './analytics/sections';
+import { phoneSegmentedSx } from '../../components/common/phoneLayout';
 
 const COMPONENTS = {
   overview: OverviewTab, people: ActivityTab, pages: PagesTab, features: EngagementTab,
@@ -47,6 +49,8 @@ const storeFilters = (query) => {
   try { window.sessionStorage.setItem(FILTER_STORAGE, query); } catch { /* the address still carries the filters */ }
 };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** The filter part of an address (defaults are left out, so the default 30 days is an empty query). */
+const filterQueryOf = (params) => new URLSearchParams(FILTER_KEYS.flatMap((key) => (params.get(key) ? [[key, params.get(key)]] : []))).toString();
 const DEFAULTS = { range: '30d', from: '', to: '', role: '', device: '' };
 
 /** Filters live in the address, so a view can be bookmarked or shared; anything unexpected falls back to a default. */
@@ -90,7 +94,7 @@ export const AdminAnalyticsPage = () => {
   const filters = readFilters(params);
   const tab = sectionParam ? analyticsSection(sectionParam) : ANALYTICS_SECTIONS[0];
   const legacyTab = params.get('tab');
-  const filterQuery = new URLSearchParams(FILTER_KEYS.flatMap((key) => (params.get(key) ? [[key, params.get(key)]] : []))).toString();
+  const filterQuery = filterQueryOf(params);
   const health = useApiQuery(() => analyticsApi.report('health', { range: '7d' }), [refreshKey, allowed], { enabled: allowed });
   // Live users, polled every few seconds on every section. Its demoState changes whenever demo data is switched,
   // generated or reset (here, or from the command line): every figure on the page is then reloaded, no page reload.
@@ -117,6 +121,9 @@ export const AdminAnalyticsPage = () => {
         if (value === '' || value == null || value === DEFAULTS[key]) next.delete(key);
         else next.set(key, value);
       }
+      // Remember the choice now. Choosing a default (30 days) empties the address, which otherwise reads as "opened
+      // from the sidebar" and brought back the previous period: the 30-day choice was undone.
+      storeFilters(filterQueryOf(next));
       return next;
     }, { replace: true });
   }, [setParams]);
@@ -176,7 +183,7 @@ export const AdminAnalyticsPage = () => {
   const Section = COMPONENTS[tab.id];
   const select = (label, key, options, format, supported, reason) => (
     <Tooltip title={supported ? '' : reason}>
-      <TextField select size="small" fullWidth={false} label={label} value={supported ? filters[key] : ''} onChange={(event) => update({ [key]: event.target.value })} disabled={!supported} sx={{ width: 170 }} SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}>
+      <TextField select size="small" fullWidth={false} label={label} value={supported ? filters[key] : ''} onChange={(event) => update({ [key]: event.target.value })} disabled={!supported} sx={{ width: { xs: 'calc(50% - 6px)', sm: 170 } }} SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}>
         <MenuItem value="">{key === 'role' ? 'Everyone' : 'All devices'}</MenuItem>
         {options.map((option) => <MenuItem key={option} value={option}>{format(option)}</MenuItem>)}
       </TextField>
@@ -225,17 +232,17 @@ export const AdminAnalyticsPage = () => {
       {tab.dates !== false && (
         <Card sx={{ px: 1.5, py: 1.25, mb: 2 }}>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} alignItems={{ md: 'center' }} useFlexGap flexWrap="wrap" role="group" aria-label="Filters">
-            <FilterChips ariaLabel="Period" options={PRESETS} value={filters.range} onChange={(range) => update(range === 'custom' ? { range, from: filters.from || '', to: filters.to || today || '' } : { range, from: '', to: '' })} />
+            <FilterChips ariaLabel="Period" sx={phoneSegmentedSx(4)} options={PRESETS} value={filters.range} onChange={(range) => update(range === 'custom' ? { range, from: filters.from || '', to: filters.to || today || '' } : { range, from: '', to: '' })} />
             {filters.range === 'custom' && (
               <Stack direction="row" spacing={1} alignItems="center">
-                <TextField type="date" size="small" fullWidth={false} label="From" value={filters.from} onChange={(event) => update({ from: event.target.value })} InputLabelProps={{ shrink: true }} inputProps={{ max: filters.to || today }} />
-                <TextField type="date" size="small" fullWidth={false} label="To" value={filters.to} onChange={(event) => update({ to: event.target.value })} InputLabelProps={{ shrink: true }} inputProps={{ min: filters.from, max: today }} />
+                <TextField type="date" size="small" fullWidth={false} sx={{ flex: { xs: 1, sm: '0 1 auto' }, minWidth: 0 }} label="From" value={filters.from} onChange={(event) => update({ from: event.target.value })} InputLabelProps={{ shrink: true }} inputProps={{ max: filters.to || today }} />
+                <TextField type="date" size="small" fullWidth={false} sx={{ flex: { xs: 1, sm: '0 1 auto' }, minWidth: 0 }} label="To" value={filters.to} onChange={(event) => update({ to: event.target.value })} InputLabelProps={{ shrink: true }} inputProps={{ min: filters.from, max: today }} />
               </Stack>
             )}
             <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap" sx={{ ml: { md: 'auto' } }} alignItems="center">
               {select('Role', 'role', ROLE_OPTIONS, roleLabel, tab.role, 'This section is not divided by role.')}
               {select('Device', 'device', DEVICE_OPTIONS, deviceLabel, tab.device, tab.id === 'devices' ? 'This section already compares devices.' : 'These records carry no device.')}
-              <MuiButton size="small" startIcon={<RestartAltRoundedIcon />} onClick={reset} disabled={!filtered}>Reset</MuiButton>
+              <MuiButton size="small" startIcon={<RestartAltRoundedIcon />} onClick={reset} disabled={!filtered} sx={{ ml: { xs: 'auto', sm: 0 }, display: { xs: filtered ? 'inline-flex' : 'none', sm: 'inline-flex' } }}>Reset</MuiButton>
             </Stack>
           </Stack>
           {filters.role && tab.role && <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1, mb: 0 }}>Showing people who hold the {roleLabel(filters.role).toLowerCase()} role. Someone with a second role is included.</Typography>}
@@ -247,7 +254,10 @@ export const AdminAnalyticsPage = () => {
           ? <Alert severity="info">Choose a start and an end date (the start on or before the end) to see this period.</Alert>
           : (
             <SourcesContext.Provider value={setSources}>
-              <Section filters={filters} refreshKey={refreshKey} live={live} goTo={goTo} onChanged={() => setRefreshKey((key) => key + 1)} />
+              {/* The selected period, for headings across every section (KPIs; panels that sum up the period). */}
+              <PeriodContext.Provider value={periodLabel(filters)}>
+                <Section filters={filters} refreshKey={refreshKey} live={live} goTo={goTo} onChanged={() => setRefreshKey((key) => key + 1)} />
+              </PeriodContext.Provider>
             </SourcesContext.Provider>
           )}
       </Box>

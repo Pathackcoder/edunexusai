@@ -11,7 +11,7 @@ import TableHead from '@mui/material/TableHead';
 import TableBody from '@mui/material/TableBody';
 import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
+import { ResponsiveTableContainer } from '../common/ResponsiveTable';
 import MuiButton from '@mui/material/Button';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
@@ -112,7 +112,7 @@ export function SisSectionMappings() {
       </Stack>
       <DataState loading={loading} error={error} onRetry={refetch} isEmpty={!data?.items?.length} emptyTitle="No sections" emptyMessage="CampusCore has no sections matching this term and search.">
         {() => (
-          <TableContainer component={Card} sx={{ overflowX: 'auto' }}>
+          <ResponsiveTableContainer component={Card} sx={{ overflowX: 'auto' }}>
             <Table size="small" aria-label="CampusCore sections and Moodle courses">
               <TableHead>
                 <TableRow>
@@ -147,7 +147,7 @@ export function SisSectionMappings() {
                 ))}
               </TableBody>
             </Table>
-          </TableContainer>
+          </ResponsiveTableContainer>
         )}
       </DataState>
       {data?.pagination?.totalPages > 1 && <Typography variant="caption">Showing the first {data.items.length} of {data.pagination.total} sections; use search to narrow.</Typography>}

@@ -279,7 +279,7 @@ export function PublicLandingPage() {
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }} justifyContent="space-between">
             <Box>
               <Typography variant="h6" component="h2" sx={{ fontWeight: 700 }}>Already part of {institution?.shortName ?? 'the university'}?</Typography>
-              <Typography variant="body2" color="text.secondary">Students, faculty, staff and alumni sign in for their own portal.</Typography>
+              <Typography variant="body2" color="text.secondary">Students, faculty and staff sign in for their own portal.</Typography>
             </Box>
             <Button component={RouterLink} to="/login" variant="contained" startIcon={<LoginRoundedIcon />} sx={{ flexShrink: 0 }}>Sign in</Button>
           </Stack>

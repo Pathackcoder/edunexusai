@@ -17,7 +17,7 @@ import TableHead from '@mui/material/TableHead';
 import TableBody from '@mui/material/TableBody';
 import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
+import { ResponsiveTableContainer } from '../../components/common/ResponsiveTable';
 import MuiButton from '@mui/material/Button';
 import InputAdornment from '@mui/material/InputAdornment';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
@@ -37,6 +37,7 @@ import { useApiQuery } from '../../hooks/useApiQuery';
 import { moodleAdminApi } from '../../services/api';
 import { MoodleEnrolmentFields, MoodleOnboardingResult } from '../../components/admin/MoodleEnrolmentFields';
 import { SisSectionMappings } from '../../components/admin/SisSectionMappings';
+import { phoneWrapTabsSx } from '../../components/common/phoneLayout';
 
 const GROUP_LABEL = {
   READ_CORE: 'Core reads',
@@ -87,7 +88,7 @@ function RosterRead() {
   const [result, setResult] = useState(null);
   return (
     <Card sx={{ p: 2.5 }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1} sx={{ mb: 1 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems="flex-start" spacing={1} sx={{ mb: 1 }}>
         <Box>
           <Typography variant="h6" component="h2">Moodle rosters</Typography>
           <Typography variant="body2" color="text.secondary">Reads every Moodle course and its participants, live. LMS data only: nothing is written to EduNexusAI academic records.</Typography>
@@ -97,7 +98,7 @@ function RosterRead() {
         </Button>
       </Stack>
       {result && (
-        <TableContainer sx={{ overflowX: 'auto' }}>
+        <ResponsiveTableContainer sx={{ overflowX: 'auto' }}>
           <Table size="small" aria-label="Moodle rosters">
             <TableHead>
               <TableRow>
@@ -121,7 +122,7 @@ function RosterRead() {
               })}
             </TableBody>
           </Table>
-        </TableContainer>
+        </ResponsiveTableContainer>
       )}
     </Card>
   );
@@ -325,7 +326,7 @@ function Courses({ status }) {
       </Stack>
       <DataState loading={loading} error={error} onRetry={refetch} isEmpty={!data?.courses?.length} emptyTitle="No Moodle courses" emptyMessage="Courses created in Moodle appear here.">
         {() => (
-          <TableContainer component={Card} sx={{ overflowX: 'auto' }}>
+          <ResponsiveTableContainer component={Card} sx={{ overflowX: 'auto' }}>
             <Table size="small" aria-label="Moodle courses">
               <TableHead>
                 <TableRow>
@@ -398,7 +399,7 @@ function Courses({ status }) {
                 ))}
               </TableBody>
             </Table>
-          </TableContainer>
+          </ResponsiveTableContainer>
         )}
       </DataState>
       {data?.missing?.length > 0 && (
@@ -445,7 +446,7 @@ function Students() {
       />
       <DataState loading={loading} error={error} onRetry={refetch} isEmpty={!data?.length} emptyTitle="No students" emptyMessage="No EduNexusAI students match.">
         {() => (
-          <TableContainer component={Card} sx={{ overflowX: 'auto' }}>
+          <ResponsiveTableContainer component={Card} sx={{ overflowX: 'auto' }}>
             <Table size="small" aria-label="Students and Moodle accounts">
               <TableHead>
                 <TableRow>
@@ -502,7 +503,7 @@ function Students() {
                 ))}
               </TableBody>
             </Table>
-          </TableContainer>
+          </ResponsiveTableContainer>
         )}
       </DataState>
       <Modal
@@ -569,7 +570,7 @@ function Operations({ onChanged }) {
       </TextField>
       <DataState loading={loading} error={error} onRetry={refetch} isEmpty={!data?.length} emptyTitle="No operations" emptyMessage="Changes made in Moodle from EduNexusAI are recorded here.">
         {() => (
-          <TableContainer component={Card} sx={{ overflowX: 'auto' }}>
+          <ResponsiveTableContainer component={Card} sx={{ overflowX: 'auto' }}>
             <Table size="small" aria-label="Moodle operations">
               <TableHead>
                 <TableRow>
@@ -602,7 +603,7 @@ function Operations({ onChanged }) {
                 ))}
               </TableBody>
             </Table>
-          </TableContainer>
+          </ResponsiveTableContainer>
         )}
       </DataState>
     </Stack>
@@ -627,7 +628,7 @@ export const AdminMoodlePage = () => {
       <DataState loading={loading} error={error} onRetry={refetch}>
         {() => (
           <>
-            <Tabs value={tab} onChange={(_e, value) => setTab(value)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
+            <Tabs value={tab} onChange={(_e, value) => setTab(value)} variant="scrollable" allowScrollButtonsMobile sx={[{ mb: 2, borderBottom: 1, borderColor: 'divider' }, phoneWrapTabsSx]}>
               <Tab value="overview" label="Overview" />
               <Tab value="courses" label="Courses" />
               <Tab value="classes" label="CampusCore classes" />

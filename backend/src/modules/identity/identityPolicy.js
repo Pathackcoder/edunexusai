@@ -16,6 +16,9 @@
 
 export const COMMUNITY_ROLES = ['STUDENT', 'FACULTY', 'STAFF', 'ALUMNI'];
 export const ADMINISTRATIVE_ROLES = ['ADMIN'];
+/** No longer offered (see roles/roleAssignments.js): no rule may target it and no sign-in grants or withdraws it. */
+export const RETIRED_ROLES = ['ALUMNI'];
+export const MAPPABLE_ROLES = COMMUNITY_ROLES.filter((role) => !RETIRED_ROLES.includes(role));
 
 /**
  * What each community role needs before it may be granted from external evidence.
@@ -49,7 +52,8 @@ export function validateMappingRule(input) {
   if (!externalValue) errors.externalValue = 'Enter the value your identity provider sends.';
   else if (externalValue.length > 120) errors.externalValue = 'Use at most 120 characters.';
   if (ADMINISTRATIVE_ROLES.includes(targetRole)) errors.targetRole = 'Administrative roles are assigned in the portal, never from an identity provider.';
-  else if (!COMMUNITY_ROLES.includes(targetRole)) errors.targetRole = `Choose one of ${COMMUNITY_ROLES.join(', ')}.`;
+  else if (RETIRED_ROLES.includes(targetRole)) errors.targetRole = 'This role is no longer offered.';
+  else if (!MAPPABLE_ROLES.includes(targetRole)) errors.targetRole = `Choose one of ${MAPPABLE_ROLES.join(', ')}.`;
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, rule: { externalValue, targetRole, enabled: input?.enabled !== false } };
 }
 
@@ -59,7 +63,7 @@ export function validateMappingRule(input) {
  * returned in `unknown`: they grant nothing and are reported for review.
  */
 export function mapExternalValues(values, rules) {
-  const active = (rules ?? []).filter((rule) => rule.enabled !== false && COMMUNITY_ROLES.includes(rule.targetRole));
+  const active = (rules ?? []).filter((rule) => rule.enabled !== false && MAPPABLE_ROLES.includes(rule.targetRole));
   const mapped = new Map();
   const unknown = [];
   for (const value of [...new Set((values ?? []).map((v) => String(v).trim()).filter(Boolean))]) {
@@ -125,9 +129,10 @@ export function decideAccountLink({ existing, claims, matches }) {
  * Administrative roles are never part of the plan.
  */
 export function planRoleSync({ current, desired }) {
-  const want = new Set((desired ?? []).filter((role) => COMMUNITY_ROLES.includes(role)));
+  const want = new Set((desired ?? []).filter((role) => MAPPABLE_ROLES.includes(role)));
   return {
     grant: [...want],
-    withdraw: [...new Set(current ?? [])].filter((role) => !want.has(role)),
+    // A retired role is never withdrawn by a sign-in either: someone who already holds it keeps it.
+    withdraw: [...new Set(current ?? [])].filter((role) => !want.has(role) && !RETIRED_ROLES.includes(role)),
   };
 }

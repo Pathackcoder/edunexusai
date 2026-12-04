@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { createContext, useContext, useMemo, useState } from 'react';
 import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
@@ -10,7 +11,7 @@ import ButtonBase from '@mui/material/ButtonBase';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
+import { ResponsiveTableContainer } from '../common/ResponsiveTable';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TableSortLabel from '@mui/material/TableSortLabel';
@@ -40,20 +41,36 @@ export function InfoTip({ text }) {
  * The standard analytics card: a title that states what is shown, an optional explanation, an optional action,
  * and (when `table` is given) a chart/table switch so no chart depends on colour or hover alone.
  */
-export function Panel({ title, subtitle, info, action, table, children, sx, dense = false }) {
+/**
+ * The reporting period chosen in the page's global filter ("in 30 days", "in Nov 1 – Nov 20, 2026"), provided by the
+ * Analytics page. KPI headings always carry it; a Panel shows it when it sums up that period (`period`). Panels
+ * with their own time control (live users, the concurrency timeline, rolling windows) do not take it.
+ */
+export const PeriodContext = createContext(null);
+const sentenceStart = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/**
+ * `grow`: in a Grid2 column that stacks several cards, this card takes the column's remaining height (by default the
+ * last card does). `centered`: when the card is taller than its content (stretched to its row), the content sits in
+ * the middle instead of leaving all the extra space at the bottom; use it for charts, not for lists.
+ */
+export function Panel({ title, subtitle, info, action, table, children, sx, dense = false, period = false, grow = false, centered = false }) {
   // Content-driven height; a card only stretches to its neighbour's height inside a Grid2 that asks for it.
   const [view, setView] = useState('chart');
+  const periodText = useContext(PeriodContext);
+  if (period && periodText) subtitle = subtitle ? `${subtitle} ${periodText}` : sentenceStart(periodText);
   return (
-    <Card component="section" sx={{ p: dense ? 1.75 : { xs: 1.75, md: 2.25 }, display: 'flex', flexDirection: 'column', minWidth: 0, ...sx }}>
-      <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={1.5} sx={{ mb: 1.25 }}>
-        <Box sx={{ minWidth: 0 }}>
+    <Card component="section" data-grow={grow ? '' : undefined} sx={{ p: dense ? 1.75 : { xs: 1.75, md: 2.25 }, display: 'flex', flexDirection: 'column', minWidth: 0, ...(grow ? { flexGrow: 1 } : {}), ...sx }}>
+      {/* Phones: when the title would be squeezed, the controls move under it (right-aligned). */}
+      <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={1.5} sx={(theme) => ({ mb: 1.25, [theme.breakpoints.down('sm')]: { flexWrap: 'wrap', rowGap: 0.75 } })}>
+        <Box sx={(theme) => ({ minWidth: 0, [theme.breakpoints.down('sm')]: { flex: '1 1 170px' } })}>
           <Stack direction="row" alignItems="center" spacing={0.5}>
             <Typography variant="h6" component="h2" sx={{ fontSize: '1rem', lineHeight: 1.3 }}>{title}</Typography>
             <InfoTip text={info} />
           </Stack>
           {subtitle && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>{subtitle}</Typography>}
         </Box>
-        <Stack direction="row" spacing={0.5} alignItems="center" sx={{ flexShrink: 0 }}>
+        <Stack direction="row" spacing={0.5} alignItems="center" sx={(theme) => ({ flexShrink: 0, [theme.breakpoints.down('sm')]: { '&&': { ml: 'auto' } } })}>
           {action}
           {table && (
             <Stack direction="row" role="group" aria-label={`${title}: chart or table`} sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
@@ -68,7 +85,7 @@ export function Panel({ title, subtitle, info, action, table, children, sx, dens
           )}
         </Stack>
       </Stack>
-      <Box sx={{ flex: 1, minWidth: 0 }}>{table && view === 'table' ? table : children}</Box>
+      <Box sx={{ flex: 1, minWidth: 0, ...(centered ? { display: 'flex', flexDirection: 'column', justifyContent: 'center' } : {}) }}>{table && view === 'table' ? table : children}</Box>
     </Card>
   );
 }
@@ -80,21 +97,44 @@ export function Panel({ title, subtitle, info, action, table, children, sx, dens
  */
 export function Kpi({ title, kpi, format, icon: Icon, tone = 'analytics', info, comparison = 'vs previous period', goodWhenUp = true, footnote, context }) {
   const theme = useTheme();
+  // Every analytics KPI sums up the selected period, so its heading names it ("Visits in 30 days").
+  const periodText = useContext(PeriodContext);
+  const heading = periodText ? `${title} ${periodText}` : title;
   const colors = getTone(theme, tone);
   const change = formatChange(kpi?.change);
   const good = change && change.direction !== 'flat' ? (change.direction === 'up') === goodWhenUp : null;
   const detail = context ?? footnote;
+  // Phones: icon and info on one line, the heading below at full width with a fixed two-line height, so the
+  // values of neighbouring cards line up. From `sm` up the card is unchanged.
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'), { noSsr: true });
+  // Below 360px the cards sit one per row, where the compact one-line header (as on larger screens) reads best.
+  const isNarrow = useMediaQuery('(max-width:359.95px)', { noSsr: true });
+  const iconTile = Icon && (
+    <Box aria-hidden sx={{ width: 28, height: 28, borderRadius: 1.75, display: 'grid', placeItems: 'center', bgcolor: colors.bg, color: colors.fg, flexShrink: 0 }}>
+      <Icon sx={{ fontSize: 16 }} />
+    </Box>
+  );
   return (
     <Card component="article" sx={{ p: { xs: 1.75, md: 2 }, display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 0, height: '100%', boxShadow: 'none', borderColor: 'divider' }}>
+      {isPhone && !isNarrow ? (
+        <>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ minHeight: 28 }}>
+            {iconTile ?? <span />}
+            <InfoTip text={info} />
+          </Stack>
+          <Typography variant="body2" component="h3" sx={{ fontWeight: 600, color: 'text.secondary', lineHeight: 1.3, minHeight: '2.6em', fontSize: '0.8125rem' }}>{heading}</Typography>
+        </>
+      ) : (
       <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>
         {Icon && (
           <Box aria-hidden sx={{ width: 28, height: 28, borderRadius: 1.75, display: 'grid', placeItems: 'center', bgcolor: colors.bg, color: colors.fg, flexShrink: 0 }}>
             <Icon sx={{ fontSize: 16 }} />
           </Box>
         )}
-        <Typography variant="body2" component="h3" sx={{ fontWeight: 600, color: 'text.secondary', minWidth: 0, lineHeight: 1.3 }}>{title}</Typography>
+        <Typography variant="body2" component="h3" sx={{ fontWeight: 600, color: 'text.secondary', minWidth: 0, lineHeight: 1.3 }}>{heading}</Typography>
         <Box sx={{ ml: 'auto !important', flexShrink: 0 }}><InfoTip text={info} /></Box>
       </Stack>
+      )}
       <Stack direction="row" alignItems="baseline" spacing={1} useFlexGap flexWrap="wrap">
         <Typography component="div" variant="metric" sx={{ fontSize: { xs: '1.625rem', md: '1.875rem' }, lineHeight: 1.15, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
           {kpi?.value == null ? DASH : format(kpi.value)}
@@ -123,15 +163,25 @@ export function KpiGroup({ label, children, columns = 4 }) {
 }
 
 export const KpiGrid = ({ children, columns = 4 }) => (
-  <Box sx={{ display: 'grid', gap: { xs: 1.25, md: 1.5 }, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: `repeat(${Math.min(columns, 4)}, minmax(0, 1fr))` } }}>{children}</Box>
+  <Box sx={{ display: 'grid', gap: { xs: 1.25, md: 1.5 }, gridTemplateColumns: { xs: 'repeat(auto-fill, minmax(min(100%, 9.25rem), 1fr))', sm: 'repeat(2, minmax(0, 1fr))', md: `repeat(${Math.min(columns, 4)}, minmax(0, 1fr))` } }}>{children}</Box>
 );
 
 /**
- * Two (or more) cards side by side from large screens up, stacked below. `align="start"` lets each card keep its
- * own height when the two hold very different amounts of content; the default stretches them to one height.
+ * Two (or more) columns side by side from large screens up, stacked below. By default the columns end on one line, so
+ * cards of different heights never leave a blank gap under the shorter column: a card stretches to its row, and a
+ * column that stacks several cards (a Stack) fills the row, its last card (or the one marked `grow`) taking the
+ * remaining height. Heights stay content-driven: the tallest column sets the row. `align="start"` keeps every card at
+ * its natural height instead.
  */
 export const Grid2 = ({ children, ratio = '1fr 1fr', align = 'stretch', breakpoint = 'lg' }) => (
-  <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', [breakpoint]: ratio.split(' ').map((part) => `minmax(0, ${part})`).join(' ') }, alignItems: align, ...(align === 'stretch' ? { '& > .MuiCard-root': { height: '100%' } } : {}) }}>{children}</Box>
+  <Box sx={{
+    display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', [breakpoint]: ratio.split(' ').map((part) => `minmax(0, ${part})`).join(' ') }, alignItems: align,
+    ...(align === 'stretch' ? {
+      '& > .MuiCard-root': { height: '100%' },
+      '& > .MuiStack-root': { height: '100%' },
+      '& > .MuiStack-root:not(:has(> [data-grow])) > .MuiCard-root:last-child': { flexGrow: 1 },
+    } : {}),
+  }}>{children}</Box>
 );
 
 /**
@@ -169,7 +219,8 @@ const cellText = (column, row) => {
 
 /**
  * Ranked, sortable table. columns: [{ key, label, align, format, render, sortable, bar, info, width, secondary }].
- * `secondary` columns are left out on phones, so the table fits the screen without sideways scrolling.
+ * On phones every row is a card (ResponsiveTableContainer): all columns stay visible, sorting moves to a "Sort by" menu.
+ * `secondary` marks less important columns (kept for callers; no longer hidden).
  * Values are shown exactly as the API returns them; a missing value is a dash, never a zero.
  * `onRowClick` makes rows a drill-down (keyboard-operable). Long lists are cut to `pageSize` with "Show all".
  */
@@ -193,14 +244,36 @@ export function RankTable({ columns, rows, initialSort, pageSize = 12, onRowClic
   const maxima = useMemo(() => Object.fromEntries(columns.filter((column) => column.bar).map((column) => [column.key, Math.max(0, ...rows.map((row) => row[column.key] ?? 0))])), [columns, rows]);
   if (!rows.length) return <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>{emptyText}</Typography>;
   const toggle = (key) => setSort((current) => (current?.key === key ? { key, direction: current.direction === 'desc' ? 'asc' : 'desc' } : { key, direction: 'desc' }));
+  const sortable = columns.filter((column) => column.sortable !== false && typeof column.label === 'string');
   return (
     <Box>
-      <TableContainer sx={{ mx: -0.5, px: 0.5 }}>
+      {/* Phones: the column headings are hidden (rows are cards), so sorting is offered here instead. */}
+      {sortable.length > 1 && (
+        <Box component="label" sx={{ display: { xs: 'flex', sm: 'none' }, alignItems: 'center', justifyContent: 'flex-end', gap: 1, mb: 1, fontSize: '0.75rem', color: 'text.secondary' }}>
+          Sort by
+          <Box
+            component="select"
+            value={sort ? `${sort.key}:${sort.direction}` : ''}
+            onChange={(event) => { const [key, direction] = event.target.value.split(':'); setSort(key ? { key, direction } : null); }}
+            sx={{ font: 'inherit', fontSize: '0.8125rem', color: 'text.primary', bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 1.5, px: 1, py: 0.625, maxWidth: '70%' }}
+          >
+            {!sort && <option value="">Default order</option>}
+            {sortable.flatMap((column) => {
+              const text = typeof rows.find((row) => row[column.key] != null)?.[column.key] === 'string';
+              return [
+                <option key={`${column.key}:desc`} value={`${column.key}:desc`}>{column.label}, {text ? 'Z to A' : 'highest first'}</option>,
+                <option key={`${column.key}:asc`} value={`${column.key}:asc`}>{column.label}, {text ? 'A to Z' : 'lowest first'}</option>,
+              ];
+            })}
+          </Box>
+        </Box>
+      )}
+      <ResponsiveTableContainer flush layout="tiles" sx={{ mx: -0.5, px: 0.5 }}>
         <Table size={dense ? 'small' : 'medium'} aria-label={ariaLabel} sx={{ minWidth: { xs: 0, sm: columns.length > 5 ? Math.min(600, 92 * columns.length) : 0 }, '& td, & th': { borderColor: 'divider' } }}>
           <TableHead>
             <TableRow>
               {columns.map((column) => (
-                <TableCell key={column.key} align={column.align} sortDirection={sort?.key === column.key ? sort.direction : false} sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.75rem', whiteSpace: 'nowrap', width: column.width, ...(column.secondary ? { display: { xs: 'none', sm: 'table-cell' } } : {}) }}>
+                <TableCell key={column.key} align={column.align} sortDirection={sort?.key === column.key ? sort.direction : false} sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.75rem', whiteSpace: 'nowrap', width: column.width }}>
                   <Stack direction="row" alignItems="center" spacing={0.25} justifyContent={column.align === 'right' ? 'flex-end' : 'flex-start'}>
                     {column.sortable === false ? column.label : (
                       <TableSortLabel active={sort?.key === column.key} direction={sort?.key === column.key ? sort.direction : 'desc'} onClick={() => toggle(column.key)}>{column.label}</TableSortLabel>
@@ -224,10 +297,10 @@ export function RankTable({ columns, rows, initialSort, pageSize = 12, onRowClic
                 sx={{ cursor: onRowClick ? 'pointer' : 'default', '&:last-child td': { borderBottom: 0 } }}
               >
                 {columns.map((column) => (
-                  <TableCell key={column.key} align={column.align} sx={{ fontVariantNumeric: 'tabular-nums', py: 0.75, ...(column.primary ? { fontWeight: 600 } : {}), ...(column.secondary ? { display: { xs: 'none', sm: 'table-cell' } } : {}) }}>
+                  <TableCell key={column.key} align={column.align} sx={{ fontVariantNumeric: 'tabular-nums', py: 0.75, ...(column.primary ? { fontWeight: 600 } : {}) }}>
                     {(
                       column.bar ? (
-                        <Stack direction="row" alignItems="center" spacing={1} justifyContent="flex-end">
+                        <Stack direction="row" alignItems="center" spacing={{ xs: 0, sm: 1 }} justifyContent="flex-end">
                           <Box sx={{ flex: 1, maxWidth: 110, display: { xs: 'none', sm: 'block' } }}><CellBar value={row[column.key]} max={maxima[column.key]} /></Box>
                           <Box sx={{ minWidth: 44, textAlign: 'right' }}>{cellText(column, row)}</Box>
                         </Stack>
@@ -239,7 +312,7 @@ export function RankTable({ columns, rows, initialSort, pageSize = 12, onRowClic
             ))}
           </TableBody>
         </Table>
-      </TableContainer>
+      </ResponsiveTableContainer>
       {sorted.length > pageSize && (
         <MuiButton size="small" onClick={() => setExpanded((value) => !value)} sx={{ mt: 1 }}>
           {expanded ? 'Show fewer' : `Show all ${sorted.length}`}

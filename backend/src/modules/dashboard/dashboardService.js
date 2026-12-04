@@ -47,6 +47,9 @@ export async function getStudentDashboard(sessionAuth) {
   // Student context only: a person who also teaches gets no faculty widgets here.
   const entitlements = await resolveContextEntitlements({ tenantId, context: 'student', tierId });
   const permitted = new Set(entitlements.widgets);
+  // The student's own presentation choice: hidden widgets are not loaded (hiding never grants or revokes anything).
+  const layout = await getLayout({ userId }, 'student');
+  const hidden = new Set(layout.hidden.filter((key) => permitted.has(key)));
 
   const profile = await prisma.studentProfile.findFirst({
     where: { tenantId, id: studentProfileId },
@@ -55,7 +58,7 @@ export async function getStudentDashboard(sessionAuth) {
 
   const wanted = [];
   const add = (key, loader) => {
-    if (permitted.has(key)) wanted.push(settle(key, loader));
+    if (permitted.has(key) && !hidden.has(key)) wanted.push(settle(key, loader));
   };
 
   // SIS-owned panels (schedule, GPA/credits/standing, calendar, degree progress) read CampusCore
@@ -144,7 +147,8 @@ export async function getStudentDashboard(sessionAuth) {
       .filter((widget) => widget.category === 'dashboard')
       .map((widget) => widget.key),
     entitlements: entitlements.widgets,
-    layout: (await getLayout({ userId }, 'student')).order,
+    layout: layout.order,
+    hiddenWidgets: [...hidden],
     panels,
   };
 }

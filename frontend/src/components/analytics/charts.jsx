@@ -4,6 +4,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Tooltip from '@mui/material/Tooltip';
 import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { WEEKDAYS, WEEKDAYS_LONG, formatHour, formatNumber, niceMax, tickIndexes } from './format.js';
 
 /**
@@ -239,17 +240,41 @@ export function Heatmap({ cells, ariaLabel, format = (value) => formatNumber(val
   const [hover, setHover] = useState(null);
   const byKey = new Map(cells.map((cell) => [`${cell.weekday}-${cell.hour}`, cell]));
   const max = Math.max(0, ...cells.map((cell) => cell.value ?? 0));
-  const cellW = 26;
-  const cellH = 24;
+  // Phones: hours run down and weekdays across, so the whole week fits the screen without sideways scrolling.
+  const vertical = useMediaQuery(theme.breakpoints.down('sm'), { noSsr: true });
+  const cellW = vertical ? 38 : 26;
+  const cellH = vertical ? 15 : 24;
   const gap = 2;
-  const pad = { l: 40, t: 20 };
-  const width = pad.l + 24 * (cellW + gap);
-  const height = pad.t + 7 * (cellH + gap);
+  const pad = vertical ? { l: 42, t: 18 } : { l: 40, t: 20 };
+  const width = pad.l + (vertical ? 7 : 24) * (cellW + gap);
+  const height = pad.t + (vertical ? 24 : 7) * (cellH + gap);
   const color = (value) => (value > 0 && max > 0 ? SEQUENTIAL[Math.min(SEQUENTIAL.length - 1, Math.floor((value / max) * (SEQUENTIAL.length - 0.001)))] : theme.palette.grey[100]);
   const hovered = hover ? byKey.get(hover.key) : null;
   return (
     <Box>
       <Box sx={{ position: 'relative', overflowX: 'auto', pb: 0.5 }}>
+        {vertical ? (
+          <Box component="svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel} sx={{ width: '100%', maxWidth: 360, height: 'auto', display: 'block', mx: 'auto' }} onPointerLeave={() => setHover(null)}>
+            {WEEKDAYS.map((label, column) => (
+              <text key={label} x={pad.l + column * (cellW + gap) + cellW / 2} y={11} textAnchor="middle" fontSize="10.5" fill={theme.palette.text.secondary}>{label}</text>
+            ))}
+            {[0, 3, 6, 9, 12, 15, 18, 21].map((hour) => (
+              <text key={hour} x={pad.l - 6} y={pad.t + hour * (cellH + gap) + cellH / 2 + 3.5} textAnchor="end" fontSize="10" fill={theme.palette.text.secondary}>{formatHour(hour)}</text>
+            ))}
+            {WEEKDAYS.map((_, column) => Array.from({ length: 24 }, (__, hour) => {
+              const key = `${column + 1}-${hour}`;
+              const cell = byKey.get(key);
+              const px = pad.l + column * (cellW + gap);
+              const py = pad.t + hour * (cellH + gap);
+              return (
+                <rect key={key} x={px} y={py} width={cellW} height={cellH} rx="3"
+                  fill={color(cell?.value ?? 0)}
+                  stroke={hover?.key === key ? theme.palette.text.primary : 'none'} strokeWidth="1.5"
+                  onPointerEnter={() => setHover({ key, x: ((px + cellW / 2) / width) * 100, y: (py / height) * 100, row: column, hour })} />
+              );
+            }))}
+          </Box>
+        ) : (
         <Box component="svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel} sx={{ width: '100%', minWidth: 560, height: 'auto', display: 'block' }} onPointerLeave={() => setHover(null)}>
           {[0, 3, 6, 9, 12, 15, 18, 21].map((hour) => (
             <text key={hour} x={pad.l + hour * (cellW + gap)} y={12} fontSize="10.5" fill={theme.palette.text.secondary}>{formatHour(hour)}</text>
@@ -270,8 +295,9 @@ export function Heatmap({ cells, ariaLabel, format = (value) => formatNumber(val
             );
           }))}
         </Box>
+        )}
         {hover && (
-          <Tip x={clampTip(hover.x)} y={((pad.t + hover.row * (cellH + gap)) / height) * 100 + '%'}>
+          <Tip x={clampTip(hover.x)} y={(vertical ? hover.y : ((pad.t + hover.row * (cellH + gap)) / height) * 100) + '%'}>
             <strong>{WEEKDAYS_LONG[hover.row]}, {formatHour(hover.hour)}–{formatHour((hover.hour + 1) % 24)}</strong>
             <Box>{hovered?.value ? `${format(hovered.value)} people on an average ${WEEKDAYS_LONG[hover.row]}` : 'No activity'}</Box>
           </Tip>
@@ -352,6 +378,8 @@ export function DonutChart({ rows, total, ariaLabel, centerLabel = 'visits', for
     return { ...row, path };
   });
   const active = hover ? visible.find((row) => row.key === hover) : null;
+  // Tooltip, legend and centre all show the same three things: category, count and share.
+  const sliceTip = (row) => `${row.label}: ${format(row.value)} ${centerLabel} (${formatShare(row.share)})`;
   return (
     // Side by side when the card is wide enough, stacked when it is not (decided by the card's width, not the screen's).
     <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 2.5, minWidth: 0 }}>
@@ -359,12 +387,13 @@ export function DonutChart({ rows, total, ariaLabel, centerLabel = 'visits', for
         <Box component="svg" viewBox={`0 0 ${size} ${size}`} role="img" aria-label={ariaLabel} sx={{ width: size, height: size, display: 'block', overflow: 'visible' }} onPointerLeave={() => setHover(null)}>
           {slices.map((slice) => (slice.path
             ? <path key={slice.key} d={slice.path} fill={slice.color} stroke={theme.palette.background.paper} strokeWidth={2} strokeLinejoin="round"
-                opacity={hover && hover !== slice.key ? 0.4 : 1} style={{ transition: 'opacity 150ms ease', cursor: 'default' }} onPointerEnter={() => setHover(slice.key)} />
-            : <circle key={slice.key} cx={outer} cy={outer} r={(outer + inner) / 2} fill="none" stroke={slice.color} strokeWidth={outer - inner} onPointerEnter={() => setHover(slice.key)} />))}
+                opacity={hover && hover !== slice.key ? 0.4 : 1} style={{ transition: 'opacity 150ms ease', cursor: 'default' }} onPointerEnter={() => setHover(slice.key)}><title>{sliceTip(slice)}</title></path>
+            : <circle key={slice.key} cx={outer} cy={outer} r={(outer + inner) / 2} fill="none" stroke={slice.color} strokeWidth={outer - inner} onPointerEnter={() => setHover(slice.key)}><title>{sliceTip(slice)}</title></circle>))}
         </Box>
         <Stack alignItems="center" justifyContent="center" sx={{ position: 'absolute', inset: 0, pointerEvents: 'none', textAlign: 'center', px: 3 }}>
           <Typography sx={{ fontWeight: 700, fontSize: '1.25rem', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{active ? formatShare(active.share) : format(total)}</Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2 }} noWrap>{active ? active.label : centerLabel}</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2, maxWidth: '100%' }} noWrap>{active ? active.label : centerLabel}</Typography>
+          {active && <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }} noWrap>{format(active.value)} {centerLabel}</Typography>}
         </Stack>
       </Box>
       <Stack component="ul" spacing={0.25} sx={{ listStyle: 'none', p: 0, m: 0, flex: '1 1 210px', minWidth: 0 }}>

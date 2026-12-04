@@ -20,7 +20,7 @@ import TableHead from '@mui/material/TableHead';
 import TableBody from '@mui/material/TableBody';
 import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
+import { ResponsiveTableContainer } from '../../components/common/ResponsiveTable';
 import MuiButton from '@mui/material/Button';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
@@ -34,6 +34,7 @@ import { useToast } from '../../components/common/Toast';
 import { useApiQuery } from '../../hooks/useApiQuery';
 import { sisAdminApi } from '../../services/api';
 import { pretty } from '../../components/sis/sisData';
+import { phoneWrapTabsSx } from '../../components/common/phoneLayout';
 
 const errorText = (e) => {
   const fields = Array.isArray(e?.details?.sisDetails) ? e.details.sisDetails.map((d) => `${d.field ?? ''} ${d.message}`.trim()).join('; ') : '';
@@ -107,7 +108,7 @@ function Overview() {
         </Typography>
         <DataState loading={caps.loading} error={caps.error} onRetry={caps.refetch} minHeight={80}>
           {() => (
-            <TableContainer sx={{ overflowX: 'auto' }}>
+            <ResponsiveTableContainer sx={{ overflowX: 'auto' }}>
               <Table size="small" aria-label="Write capabilities">
                 <TableHead>
                   <TableRow>
@@ -138,7 +139,7 @@ function Overview() {
                   ))}
                 </TableBody>
               </Table>
-            </TableContainer>
+            </ResponsiveTableContainer>
           )}
         </DataState>
       </Card>
@@ -404,7 +405,7 @@ function Students() {
       <DataState loading={loading} error={error} onRetry={refetch} isEmpty={!data?.items?.length} emptyTitle="No students" emptyMessage="No CampusCore students match.">
         {() => (
           <>
-            <TableContainer component={Card} sx={{ overflowX: 'auto' }}>
+            <ResponsiveTableContainer component={Card} sx={{ overflowX: 'auto' }}>
               <Table size="small" aria-label="CampusCore students">
                 <TableHead>
                   <TableRow>
@@ -435,7 +436,7 @@ function Students() {
                   ))}
                 </TableBody>
               </Table>
-            </TableContainer>
+            </ResponsiveTableContainer>
             <Typography variant="caption">{data.total} student(s) in CampusCore</Typography>
             {data.totalPages > 1 && <Pagination page={page} count={data.totalPages} onChange={(_e, p) => setPage(p)} sx={{ alignSelf: 'center' }} />}
           </>
@@ -473,7 +474,7 @@ function Faculty() {
       <DataState loading={loading} error={error} onRetry={refetch} isEmpty={!data?.items?.length} emptyTitle="No faculty" emptyMessage="No CampusCore faculty match.">
         {() => (
           <>
-            <TableContainer component={Card} sx={{ overflowX: 'auto' }}>
+            <ResponsiveTableContainer component={Card} sx={{ overflowX: 'auto' }}>
               <Table size="small" aria-label="CampusCore faculty">
                 <TableHead>
                   <TableRow>
@@ -503,7 +504,7 @@ function Faculty() {
                   ))}
                 </TableBody>
               </Table>
-            </TableContainer>
+            </ResponsiveTableContainer>
             <Typography variant="caption">{data.total} faculty member(s) in CampusCore</Typography>
             {data.totalPages > 1 && <Pagination page={page} count={data.totalPages} onChange={(_e, p) => setPage(p)} sx={{ alignSelf: 'center' }} />}
           </>
@@ -597,7 +598,7 @@ function Identity() {
   const { busy, run } = useAction(refresh);
   return (
     <Stack spacing={2}>
-      <Stack direction="row" spacing={1} alignItems="center">
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ xs: 'stretch', sm: 'center' }}>
         <TextField select size="small" label="Accounts" value={recordType} onChange={(e) => setRecordType(e.target.value)} sx={{ minWidth: 200 }}>
           <MenuItem value="STUDENT">EduNexusAI students</MenuItem>
           <MenuItem value="FACULTY">EduNexusAI faculty</MenuItem>
@@ -606,7 +607,7 @@ function Identity() {
       </Stack>
       <DataState loading={rec.loading} error={rec.error} onRetry={rec.refetch} isEmpty={!rec.data?.results?.length} emptyTitle="No accounts" emptyMessage="No EduNexusAI accounts of this type.">
         {() => (
-          <TableContainer component={Card} sx={{ overflowX: 'auto' }}>
+          <ResponsiveTableContainer component={Card} sx={{ overflowX: 'auto' }}>
             <Table size="small" aria-label="Identity reconciliation">
               <TableHead>
                 <TableRow>
@@ -644,7 +645,7 @@ function Identity() {
                 ))}
               </TableBody>
             </Table>
-          </TableContainer>
+          </ResponsiveTableContainer>
         )}
       </DataState>
 
@@ -699,7 +700,7 @@ export const AdminSisPage = () => {
     <Box>
       <MuiButton component={RouterLink} to="/admin/integrations" startIcon={<ArrowBackRoundedIcon />} size="small" sx={{ mb: 1 }}>All integrations</MuiButton>
       <PageHeader eyebrow="Integrations" title="CampusCore SIS" description="Feddrick University's system of record: connection, write capabilities, student and faculty records, portal logins and identity links." />
-      <Tabs value={tab} onChange={(_e, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
+      <Tabs value={tab} onChange={(_e, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile sx={[{ mb: 2, borderBottom: 1, borderColor: 'divider' }, phoneWrapTabsSx]}>
         <Tab value="overview" label="Overview" />
         <Tab value="students" label="Students" />
         <Tab value="faculty" label="Faculty" />

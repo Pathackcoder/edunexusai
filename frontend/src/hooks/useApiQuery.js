@@ -20,6 +20,9 @@ export function useApiQuery(fetcher, deps = [], { enabled = true, initialData = 
   const mounted = useRef(true);
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
+  // Only the most recent request may write state: when the deps change quickly (a filter clicked several times), a
+  // slower earlier response must never overwrite a newer one.
+  const latest = useRef(0);
 
   useEffect(() => {
     mounted.current = true;
@@ -30,6 +33,8 @@ export function useApiQuery(fetcher, deps = [], { enabled = true, initialData = 
 
   const run = useCallback(
     async ({ quiet = false } = {}) => {
+      const call = ++latest.current;
+      const current = () => mounted.current && call === latest.current;
       if (!enabled) {
         setLoading(false);
         return null;
@@ -38,14 +43,14 @@ export function useApiQuery(fetcher, deps = [], { enabled = true, initialData = 
       setError(null);
       try {
         const result = await fetcherRef.current();
-        if (mounted.current) setData(result);
+        if (current()) setData(result);
         return result;
       } catch (caught) {
         if (caught?.name === 'AbortError') return null;
-        if (mounted.current) setError(caught);
+        if (current()) setError(caught);
         return null;
       } finally {
-        if (mounted.current) setLoading(false);
+        if (current()) setLoading(false);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps

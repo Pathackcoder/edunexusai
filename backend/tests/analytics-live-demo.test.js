@@ -177,16 +177,21 @@ describe('browser, system and device distributions', () => {
     assert.equal(raw.status, 400);
   });
 
-  it('reconciles browser, system and device shares with the same visit total', async () => {
+  it('reconciles browser, system and device shares; unmeasured visits are left out of the shares, not the total', async () => {
     const { browsers, operatingSystems, devices, kpis } = (await api('/admin/analytics/overview?range=7d', { token: adminToken })).body.data;
     for (const split of [browsers, operatingSystems, devices]) {
-      assert.equal(split.total, 3);
-      assert.equal(split.rows.reduce((sum, row) => sum + row.visits, 0), 3);
-      assert.ok(Math.abs(split.rows.reduce((sum, row) => sum + (row.share ?? 0), 0) - 1) < 1e-9);
+      assert.equal(split.total, 3, 'the visit total is unchanged');
+      assert.equal(split.classified + split.notRecorded, 3);
+      assert.equal(split.rows.reduce((sum, row) => sum + row.visits, 0), split.classified);
+      assert.ok(Math.abs(split.rows.reduce((sum, row) => sum + (row.share ?? 0), 0) - 1) < 1e-9, 'shares of the classified visits add up to 100%');
     }
     assert.equal(kpis.visits.value, 3);
+    assert.equal(browsers.classified, 2);
     assert.equal(browsers.rows.find((row) => row.key === 'CHROME').visits, 1);
-    assert.equal(browsers.rows.find((row) => row.key === 'UNKNOWN').visits, 1);
+    assert.equal(browsers.rows.find((row) => row.key === 'CHROME').share, 0.5);
+    // The visit from before measurement is excluded: never Unknown, never given a guessed platform, never a row.
+    assert.equal(browsers.rows.find((row) => row.key === 'UNKNOWN').visits, 0);
+    for (const split of [browsers, operatingSystems, devices]) assert.equal(split.rows.some((row) => row.key === 'NOT_RECORDED'), false);
     assert.equal(browsers.notRecorded, 1);
     assert.equal(operatingSystems.notRecorded, 1);
     assert.equal(devices.notRecorded, 0);
@@ -214,6 +219,16 @@ describe('successful sign-ins', () => {
     assert.equal(kpis.logins.password, 2);
     assert.equal(kpis.logins.sso, 0);
     assert.equal(kpis.logins.users, 2);
+  });
+
+  it('total distinct users counts each person once in the period, however often they signed in', async () => {
+    // people.a signed in twice above (login + earlier session) and opened pages: still one person.
+    const { kpis } = (await api('/admin/analytics/overview?range=7d', { token: adminToken })).body.data;
+    assert.equal(kpis.distinctUsers.value, kpis.activeUsers.value);
+    assert.ok(kpis.distinctUsers.value >= 1);
+    assert.ok(kpis.distinctUsers.value <= kpis.logins.value + kpis.activeUsers.value);
+    const mobile = (await api('/admin/analytics/overview?range=7d&device=MOBILE', { token: adminToken })).body.data;
+    assert.ok(mobile.kpis.distinctUsers.value <= kpis.distinctUsers.value, 'the device filter narrows it');
   });
 });
 

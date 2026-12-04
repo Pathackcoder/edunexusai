@@ -35,7 +35,7 @@ import { errorLines } from './studioCommon';
  */
 
 const ICONS = { dashboard: SpaceDashboardOutlinedIcon, link: LinkRoundedIcon, about: AccountBalanceOutlinedIcon, services: ChecklistRoundedIcon, team: GroupsOutlinedIcon, contact: ContactMailOutlinedIcon, gallery: CollectionsOutlinedIcon, news: CampaignOutlinedIcon, help: HelpOutlineRoundedIcon, events: EventOutlinedIcon, info: ArticleOutlinedIcon };
-const EMPTY_SETTINGS = { title: '', slug: '', summary: '', audiences: { students: true, faculty: true, staff: true }, showInNav: false, navLabel: '', sortOrder: 0 };
+const EMPTY_SETTINGS = { title: '', slug: '', summary: '', audiences: { students: true, faculty: true, staff: true }, showInNav: false, navLabel: '', sortOrder: 0, navPlacement: {} };
 const PREVIEW_WIDTH = 1200;
 
 /** A small column diagram for blank layouts. */

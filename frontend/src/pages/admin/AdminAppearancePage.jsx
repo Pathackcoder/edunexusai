@@ -91,10 +91,11 @@ function LivePreview({ themeKey, fontKey }) {
   const { nav, accent } = built.preset;
   return (
     <ThemeProvider theme={built.theme}>
-      <Box sx={{ display: 'flex', borderRadius: 3, overflow: 'hidden', border: 1, borderColor: 'divider', bgcolor: 'background.default', minHeight: 260 }}>
-        <Box sx={{ width: { xs: 120, sm: 170 }, flexShrink: 0, background: `linear-gradient(160deg, ${nav.from}, ${nav.via} 48%, ${nav.to})`, color: '#fff', p: 1.5 }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, borderRadius: 3, overflow: 'hidden', border: 1, borderColor: 'divider', bgcolor: 'background.default', minHeight: 260 }}>
+        <Box sx={{ width: { xs: 'auto', sm: 170 }, flexShrink: 0, background: `linear-gradient(160deg, ${nav.from}, ${nav.via} 48%, ${nav.to})`, color: '#fff', p: 1.5 }}>
           <Typography sx={{ fontFamily: built.font.heading, fontWeight: 700, fontSize: '0.95rem' }}>Feddrick</Typography>
-          <Stack spacing={0.75} sx={{ mt: 2 }}>
+          {/* Phones: the navigation sits across the top, as the portal's own phone header does. */}
+          <Stack direction={{ xs: 'row', sm: 'column' }} spacing={0.75} useFlexGap flexWrap="wrap" sx={{ mt: { xs: 1, sm: 2 } }}>
             {['Dashboard', 'Academics', 'Finance', 'Campus'].map((item, i) => (
               <Box key={item} sx={{ px: 1, py: 0.6, borderRadius: 1.5, fontSize: '0.78rem', bgcolor: i === 0 ? 'rgba(255,255,255,0.14)' : 'transparent', color: i === 0 ? accent : 'rgba(255,255,255,0.8)', fontFamily: built.font.body }}>
                 {item}

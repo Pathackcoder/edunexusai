@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { ASSIGNABLE_ROLES } from '../roles/roleAssignments.js';
 import { passwordPolicy } from '../auth/authSchemas.js';
 import { peopleRoutes } from '../people/peopleRoutes.js';
 import { sisConfig } from '../../config/env.js';
@@ -35,7 +36,7 @@ const createUserSchema = z.object({
   firstName: z.string().trim().min(1, 'First name is required.').max(80),
   lastName: z.string().trim().min(1, 'Last name is required.').max(80),
   phone: z.string().trim().max(40).optional(),
-  roles: z.array(z.enum(['STUDENT', 'FACULTY', 'STAFF', 'ALUMNI', 'ADMIN'])).min(1, 'Assign at least one role.'),
+  roles: z.array(z.enum(ASSIGNABLE_ROLES)).min(1, 'Assign at least one role.'),
   status: z.enum(['ACTIVE', 'SUSPENDED', 'INVITED']).optional(),
   tierKey: z.string().trim().max(40).optional(),
   studentNumber: z.string().trim().max(40).optional(),
@@ -55,7 +56,7 @@ const updateUserSchema = z.object({
   lastName: z.string().trim().min(1).max(80).optional(),
   phone: z.string().trim().max(40).optional(),
   status: z.enum(['ACTIVE', 'SUSPENDED', 'INVITED']).optional(),
-  roles: z.array(z.enum(['STUDENT', 'FACULTY', 'STAFF', 'ALUMNI', 'ADMIN'])).min(1).optional(),
+  roles: z.array(z.enum(ASSIGNABLE_ROLES)).min(1).optional(),
   tierKey: z.string().trim().max(40).nullable().optional(),
   password: passwordPolicy.optional(),
 });
@@ -95,7 +96,7 @@ const integrationBodySchema = z.object({
     .trim()
     .min(2)
     .max(60)
-    .regex(/^[a-z0-9-]+$/, 'Key must be lowercase letters, numbers and hyphens.'),
+    .regex(/^[a-z0-9-]+$/, 'Key must be lowercase letters and numbers .'),
   provider: z.enum(PROVIDERS),
   displayName: z.string().trim().min(2).max(120),
   description: z.string().trim().max(1000).optional(),
@@ -197,7 +198,7 @@ adminRoutes.get('/users/:id/access', validate({ params: idParam }), asyncHandler
 adminRoutes.post(
   '/users/:id/roles',
   validate({ params: idParam, body: z.object({
-    role: z.enum(['STUDENT', 'FACULTY', 'STAFF', 'ALUMNI', 'ADMIN']),
+    role: z.enum(ASSIGNABLE_ROLES),
     employeeNumber: z.string().trim().max(40).optional(),
     title: z.string().trim().max(120).optional(),
     department: z.string().trim().max(160).optional(),

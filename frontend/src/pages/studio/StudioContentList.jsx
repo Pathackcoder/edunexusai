@@ -20,7 +20,7 @@ import TableHead from '@mui/material/TableHead';
 import TableBody from '@mui/material/TableBody';
 import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
+import { ResponsiveTableContainer } from '../../components/common/ResponsiveTable';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import { useApiQuery } from '../../hooks/useApiQuery';
 import { studioApi } from '../../services/api';
@@ -200,17 +200,18 @@ export function StudioContentList({ type }) {
           <Typography variant="h4" component="h2">{labels.title}</Typography>
           <Typography variant="body2" color="text.secondary">{labels.description}</Typography>
         </Box>
-        <Stack direction="row" spacing={1}>
-          <TextField size="small" label="Search" value={q} onChange={(e) => setQ(e.target.value)} />
-          <TextField select size="small" label="Status" value={status} onChange={(e) => setStatus(e.target.value)} sx={{ minWidth: 150 }}>
+        {/* Phones: search on its own line, then status and New. */}
+        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
+          <TextField size="small" label="Search" value={q} onChange={(e) => setQ(e.target.value)} sx={{ flexBasis: { xs: '100%', sm: 'auto' } }} />
+          <TextField select size="small" label="Status" value={status} onChange={(e) => setStatus(e.target.value)} sx={{ minWidth: { xs: 0, sm: 150 }, flex: { xs: 1, sm: '0 1 auto' } }}>
             <MenuItem value="">All</MenuItem><MenuItem value="draft">Drafts</MenuItem><MenuItem value="scheduled">Scheduled</MenuItem><MenuItem value="published">Published</MenuItem><MenuItem value="modified">With changes</MenuItem>
           </TextField>
-          <MuiButton variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setEditing(null)}>New</MuiButton>
+          <MuiButton variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setEditing(null)} sx={{ flexShrink: { xs: 0, sm: 1 } }}>New</MuiButton>
         </Stack>
       </Stack>
       <DataState loading={loading} error={error} onRetry={refetch} isEmpty={!data?.length} emptyTitle={`No ${labels.item}s`} emptyMessage="Create one to get started.">
         {() => (
-          <TableContainer component={Card}>
+          <ResponsiveTableContainer component={Card}>
             <Table size="small">
               <TableHead><TableRow><TableCell>{type === 'faq' ? 'Question' : 'Title'}</TableCell><TableCell>Status</TableCell><TableCell>Audience</TableCell><TableCell>Last edited</TableCell><TableCell align="right" /></TableRow></TableHead>
               <TableBody>
@@ -225,7 +226,7 @@ export function StudioContentList({ type }) {
                 ))}
               </TableBody>
             </Table>
-          </TableContainer>
+          </ResponsiveTableContainer>
         )}
       </DataState>
       {editing !== undefined && <Editor type={type} item={editing} onClose={() => setEditing(undefined)} onChanged={refetch} timezone={meta.data?.timezone} />}

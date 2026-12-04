@@ -142,18 +142,19 @@ export const AdminIntegrationsPage = () => {
         {() => (
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, minmax(0, 1fr))' }, gap: 2.5 }}>
             {integrations.map((integration) => (
-              <Card key={integration.id} sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={1.5}>
+              <Card key={integration.id} sx={{ p: { xs: 2, sm: 2.5 }, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                {/* Phones: the status badges sit under the name, so the name and key keep the full width. */}
+                <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'stretch', sm: 'flex-start' }} justifyContent="space-between" spacing={{ xs: 1.25, sm: 1.5 }}>
                   <Stack direction="row" alignItems="center" spacing={1.5} sx={{ minWidth: 0 }}>
                     <IconTile icon={HubOutlinedIcon} tone="primary" size={40} />
                     <Box sx={{ minWidth: 0 }}>
                       <Typography variant="h6" component="h3">{integration.displayName}</Typography>
-                      <Typography variant="caption">
+                      <Typography variant="caption" sx={{ overflowWrap: { xs: 'anywhere', sm: 'normal' } }}>
                         {integration.provider} · <Box component="code" sx={{ fontSize: '0.75rem' }}>{integration.key}</Box>
                       </Typography>
                     </Box>
                   </Stack>
-                  <Stack alignItems="flex-end" spacing={0.75} sx={{ flexShrink: 0 }}>
+                  <Stack direction={{ xs: 'row', sm: 'column' }} alignItems={{ xs: 'center', sm: 'flex-end' }} spacing={0.75} sx={{ flexShrink: 0, pl: { xs: 6.5, sm: 0 } }}>
                     <IntegrationStatusBadge status={integration.status} enabled={integration.enabled} />
                     <Badge variant="neutral">{integration.mode}</Badge>
                   </Stack>

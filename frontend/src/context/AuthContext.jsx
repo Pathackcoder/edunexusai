@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authApi, onSessionExpired, onViewAsEvent, ssoApi, tokenStore, viewAsApi, viewAsStore } from '../services/api';
 import { clearSisProfile } from '../hooks/useSisProfile';
+import { clearMoodleAssignments } from '../hooks/useMoodleAssignments';
 import { activeContextsOf, canIn, hasActiveContext, isMultiRole, unlinkedContextsOf, workspacesOf } from './roleContexts';
 import { flushAnalytics, stopPresence } from '../analytics/index.js';
 
@@ -64,19 +65,21 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   // The API client tells us when a refresh failed, so the UI can drop to the login page.
-  useEffect(() => onSessionExpired(() => { clearSisProfile(); setUser(null); }), []);
+  useEffect(() => onSessionExpired(() => { clearSisProfile(); clearMoodleAssignments(); setUser(null); }), []);
 
   // View-As tab: when the server says the session has ended (expired, ended elsewhere, access withdrawn), the tab
   // leaves the viewed portal for the "View-As ended" page. The administrator's own sign-in is untouched.
   useEffect(() => onViewAsEvent('ended', ({ reason }) => {
     viewAsStore.clear();
     clearSisProfile();
+    clearMoodleAssignments();
     window.location.replace(`/view-as/ended?reason=${encodeURIComponent(reason ?? 'ENDED')}`);
   }), []);
 
   const login = useCallback(async (email, password) => {
     setError(null);
     clearSisProfile();
+    clearMoodleAssignments();
     viewAsStore.clear();
     try {
       const authenticated = await authApi.login(email, password);
@@ -95,6 +98,7 @@ export const AuthProvider = ({ children }) => {
   const completeSsoSignIn = useCallback(async (code) => {
     setError(null);
     clearSisProfile();
+    clearMoodleAssignments();
     try {
       const authenticated = await ssoApi.exchange(code);
       setUser(authenticated);
@@ -113,6 +117,7 @@ export const AuthProvider = ({ children }) => {
     }
     viewAsStore.clear();
     clearSisProfile();
+    clearMoodleAssignments();
     window.location.replace('/view-as/ended?reason=ENDED_BY_ADMIN');
   }, []);
 
@@ -125,6 +130,7 @@ export const AuthProvider = ({ children }) => {
     stopPresence();
     const providerLogoutUrl = await authApi.logout({ everywhere });
     clearSisProfile();
+    clearMoodleAssignments();
     setUser(null);
     // Unless the person chose "EdunexusAI only", a university sign-in also ends there (and in the other apps).
     if (providerLogoutUrl) window.location.assign(providerLogoutUrl);

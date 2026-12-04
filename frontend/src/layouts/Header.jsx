@@ -1,16 +1,11 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import AppBar from '@mui/material/AppBar';
 import Toolbar from '@mui/material/Toolbar';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import IconButton from '@mui/material/IconButton';
-import InputBase from '@mui/material/InputBase';
-import Paper from '@mui/material/Paper';
-import List from '@mui/material/List';
-import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
-import ListSubheader from '@mui/material/ListSubheader';
 import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 import Badge from '@mui/material/Badge';
@@ -22,7 +17,6 @@ import Tooltip from '@mui/material/Tooltip';
 import { alpha } from '@mui/material/styles';
 import MenuRoundedIcon from '@mui/icons-material/MenuRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import NotificationsNoneRoundedIcon from '@mui/icons-material/NotificationsNoneRounded';
 import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
@@ -33,7 +27,6 @@ import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import DashboardCustomizeOutlinedIcon from '@mui/icons-material/DashboardCustomizeOutlined';
 import KeyRoundedIcon from '@mui/icons-material/KeyRounded';
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import { useAuth } from '../context/AuthContext';
 import { sisStateLabel, useSisProfile } from '../hooks/useSisProfile';
 import { useNotifications } from '../context/NotificationContext';
@@ -41,9 +34,6 @@ import { useChat } from '../context/ChatContext';
 import { useFinance } from '../context/FinanceContext';
 import { useToast } from '../components/common/Toast';
 import { NotificationDropdown } from '../components/notifications/NotificationDropdown';
-import { Badge as StatusBadge } from '../components/common/Badge';
-import { useApiQuery } from '../hooks/useApiQuery';
-import { directoryApi, academicApi } from '../services/api';
 import { usePWA } from '../context/PWAContext';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import { InstitutionLogo } from '../components/brand/Brand';
@@ -51,6 +41,8 @@ import { useStudioMode } from '../pages/studio/studioMode';
 import { layout } from '../theme/theme';
 import { trackFeature, trackNav } from '../analytics/index.js';
 import { NexoraMark } from '../components/nexora/NexoraMark';
+import { GlobalSearch } from '../components/search/GlobalSearch';
+import Dialog from '@mui/material/Dialog';
 import { loadNexoraPage, useNexoraSession } from '../components/nexora/NexoraSession';
 
 const PERSONA_LABEL = { STUDENT: 'Student', FACULTY: 'Faculty', STAFF: 'Staff', ALUMNI: 'Alumni', ADMIN: 'Administrator' };
@@ -74,9 +66,7 @@ export const Header = ({ onOpenMobile, showMenuButton = false }) => {
   const { showToast } = useToast();
   const [notifAnchor, setNotifAnchor] = useState(null);
   const [userMenuAnchor, setUserMenuAnchor] = useState(null);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [isSearchDropdownOpen, setIsSearchDropdownOpen] = useState(false);
-  const searchContainerRef = useRef(null);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const navigate = useNavigate();
   const { inNexora, phase: nexoraPhase, toggle: toggleNexora } = useNexoraSession();
   // The pill switches as soon as the toggle is pressed, ahead of the route change.
@@ -87,17 +77,6 @@ export const Header = ({ onOpenMobile, showMenuButton = false }) => {
   const setIsUserMenuOpen = (open) => {
     if (!open) setUserMenuAnchor(null);
   };
-
-  // Close search dropdown on click outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target)) {
-        setIsSearchDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   const handleLogout = (options) => {
     logout(options);
@@ -115,77 +94,8 @@ export const Header = ({ onOpenMobile, showMenuButton = false }) => {
     setIsUserMenuOpen(false);
   };
 
-  /**
-   * Global search sources. Both are fetched from the API; the directory is available to
-   * every persona, while the course list is a student-scoped read and is skipped for
-   * faculty and admin sessions.
-   */
-  const { data: directoryResult } = useApiQuery(() => directoryApi.search());
-  const { data: courseResult } = useApiQuery(() => academicApi.getCourses(), [isStudent], {
-    enabled: isStudent,
-  });
   /** Initials come from the signed-in user, so every persona gets their own avatar. */
   const initials = `${(user?.firstName ?? '').charAt(0)}${(user?.lastName ?? '').charAt(0)}`.toUpperCase() || '—';
-
-  const directoryData = directoryResult?.people ?? [];
-  const coursesData = courseResult ?? [];
-
-  // Search Results Matching
-  const query = searchTerm.toLowerCase().trim();
-
-  const matchedPeople = query.length > 0
-    ? directoryData.filter(p =>
-        p.name?.toLowerCase().includes(query) ||
-        p.role?.toLowerCase().includes(query) ||
-        p.department?.toLowerCase().includes(query) ||
-        p.email?.toLowerCase().includes(query)
-      ).slice(0, 4)
-    : [];
-
-  const matchedCourses = query.length > 0
-    ? coursesData.filter(c =>
-        c.code?.toLowerCase().includes(query) ||
-        c.name?.toLowerCase().includes(query) ||
-        c.instructor?.toLowerCase().includes(query)
-      ).slice(0, 3)
-    : [];
-
-  const quickNavMatches = query.length > 0
-    ? [
-        { label: 'Academic Calendar', path: '/academics/calendar', match: 'calendar' },
-        { label: 'Official Transcripts', path: '/academics/transcripts', match: 'transcript' },
-        { label: 'LMS Courses (Moodle)', path: '/academics/lms', match: 'lms moodle canvas' },
-        { label: 'Tuition & Payments', path: '/finance/tuition', match: 'tuition pay balance' },
-        { label: 'Campus Security & SafeWalk', path: '/campus/security', match: 'security safewalk police' },
-        { label: 'Degree Progress', path: '/academics/degree-progress', match: 'degree credits requirements audit graduate' },
-        { label: 'Course Recommendations', path: '/academics/recommendations', match: 'recommend courses electives' },
-        { label: 'Virtual Advising', path: '/academics/advising', match: 'advisor advising appointment book' },
-        { label: 'Jobs & Internships', path: '/career/opportunities', match: 'jobs internships career' },
-        { label: 'Campus Map', path: '/campus/map', match: 'map building directions' },
-        { label: 'Classroom Availability', path: '/campus/classrooms', match: 'room classroom study space available' },
-        { label: 'Help Desk Tickets', path: '/help/tickets', match: 'help desk ticket support issue' },
-        { label: 'My Requests', path: '/help/requests', match: 'request petition status approval' }
-      ].filter(item => item.match.includes(query) || item.label.toLowerCase().includes(query))
-    : [];
-
-  const hasAnyResults = matchedPeople.length > 0 || matchedCourses.length > 0 || quickNavMatches.length > 0;
-
-  const handleSelectResult = (path, kind) => {
-    // Analytics keeps only the kind of result and the page it leads to, never the search text.
-    trackFeature('search.result_selected', kind);
-    trackNav(path, 'SEARCH');
-    setIsSearchDropdownOpen(false);
-    setSearchTerm('');
-    navigate(path);
-  };
-
-  const searchActive = isSearchDropdownOpen && query;
-
-  const groupLabel = (label) => (
-    <ListSubheader disableSticky sx={{ lineHeight: '28px', px: 1.25, bgcolor: 'transparent' }}>
-      {label}
-    </ListSubheader>
-  );
 
   return (
     <AppBar
@@ -225,165 +135,18 @@ export const Header = ({ onOpenMobile, showMenuButton = false }) => {
             </Box>
           )}
 
-          {/* Global Multi-Entity Search Bar */}
-          <Box ref={searchContainerRef} sx={{ position: 'relative', width: '100%', maxWidth: 400, display: { xs: 'none', sm: 'block' } }}>
-            <Box
-              sx={(theme) => ({
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1,
-                height: 34,
-                px: 1.5,
-                borderRadius: 2.5,
-                bgcolor: 'background.paper',
-                border: 1,
-                borderColor: searchActive ? 'primary.main' : 'divider',
-                boxShadow: searchActive ? `0 0 0 4px ${alpha(theme.palette.primary.main, 0.12)}` : theme.shadows[1],
-                transition: 'border-color 160ms ease, box-shadow 160ms ease',
-                '&:hover': { borderColor: searchActive ? 'primary.main' : 'grey.300' },
-              })}
-            >
-              <SearchRoundedIcon sx={{ fontSize: 19, color: 'grey.500' }} />
-              <InputBase
-                placeholder="Search students, faculty, staff, courses..."
-                value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  setIsSearchDropdownOpen(true);
-                }}
-                onFocus={() => setIsSearchDropdownOpen(true)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && searchTerm.trim()) {
-                    handleSelectResult(`/campus/people?q=${encodeURIComponent(searchTerm.trim())}`, 'SEE_ALL');
-                  }
-                }}
-                inputProps={{ 'aria-label': 'Search students, faculty, staff, courses' }}
-                sx={{ flex: 1, fontSize: '0.84375rem', '& input::placeholder': { color: 'grey.500', opacity: 1 } }}
-              />
-              {searchTerm && (
-                <IconButton size="small" onClick={() => setSearchTerm('')} aria-label="Clear search" sx={{ p: 0.5 }}>
-                  <CloseRoundedIcon sx={{ fontSize: 16 }} />
-                </IconButton>
-              )}
-            </Box>
-
-            {/* Interactive Floating Search Dropdown */}
-            {isSearchDropdownOpen && query.length > 0 && (
-              <Paper
-                sx={{
-                  position: 'absolute',
-                  top: 'calc(100% + 8px)',
-                  left: 0,
-                  width: { sm: 400, md: 440 },
-                  maxWidth: 'calc(100vw - 32px)',
-                  border: 1,
-                  borderColor: 'divider',
-                  borderRadius: 3.5,
-                  boxShadow: 5,
-                  zIndex: (theme) => theme.zIndex.modal,
-                  maxHeight: 440,
-                  overflowY: 'auto',
-                }}
-              >
-                {hasAnyResults ? (
-                  <Box sx={{ p: 1 }}>
-                    {/* Category: People */}
-                    {matchedPeople.length > 0 && (
-                      <List dense disablePadding subheader={groupLabel('People (Directory)')}>
-                        {matchedPeople.map(person => (
-                          <ListItemButton
-                            key={person.id}
-                            onClick={() => handleSelectResult(`/campus/people?q=${encodeURIComponent(person.name)}`, 'PERSON')}
-                            sx={{ borderRadius: 2, gap: 1.5 }}
-                          >
-                            <Avatar sx={{ width: 30, height: 30, fontSize: '0.75rem', bgcolor: 'primary.lighter', color: 'primary.dark' }}>
-                              {person.name?.split(' ').map((part) => part.charAt(0)).slice(0, 2).join('')}
-                            </Avatar>
-                            <ListItemText
-                              primary={person.name}
-                              secondary={`${person.role} • ${person.department}`}
-                              primaryTypographyProps={{ variant: 'body2', fontWeight: 600, noWrap: true }}
-                              secondaryTypographyProps={{ variant: 'caption', noWrap: true }}
-                            />
-                            <StatusBadge variant={person.type === 'faculty' ? 'purple' : person.type === 'staff' ? 'neutral' : 'primary'}>
-                              {person.type}
-                            </StatusBadge>
-                          </ListItemButton>
-                        ))}
-                      </List>
-                    )}
-
-                    {/* Category: Courses */}
-                    {matchedCourses.length > 0 && (
-                      <>
-                        {matchedPeople.length > 0 && <Divider sx={{ my: 0.75 }} />}
-                        <List dense disablePadding subheader={groupLabel('Courses (Curriculum)')}>
-                          {matchedCourses.map(course => (
-                            <ListItemButton
-                              key={course.id}
-                              onClick={() => handleSelectResult('/academics/schedule', 'COURSE')}
-                              sx={{ borderRadius: 2 }}
-                            >
-                              <ListItemText
-                                primary={
-                                  <>
-                                    <Box component="span" sx={{ color: 'primary.main', fontWeight: 700 }}>{course.code}: </Box>
-                                    {course.name}
-                                  </>
-                                }
-                                secondary={`Instructor: ${course.instructor}`}
-                                primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }}
-                                secondaryTypographyProps={{ variant: 'caption' }}
-                              />
-                              <ArrowForwardRoundedIcon sx={{ fontSize: 16, color: 'grey.400' }} />
-                            </ListItemButton>
-                          ))}
-                        </List>
-                      </>
-                    )}
-
-                    {/* Category: Quick Nav */}
-                    {quickNavMatches.length > 0 && (
-                      <>
-                        <Divider sx={{ my: 0.75 }} />
-                        <List dense disablePadding subheader={groupLabel('Services & Portals')}>
-                          {quickNavMatches.map((item, idx) => (
-                            <ListItemButton key={idx} onClick={() => handleSelectResult(item.path, 'QUICK_NAV')} sx={{ borderRadius: 2 }}>
-                              <ListItemText primary={item.label} primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }} />
-                              <ArrowForwardRoundedIcon sx={{ fontSize: 16, color: 'grey.400' }} />
-                            </ListItemButton>
-                          ))}
-                        </List>
-                      </>
-                    )}
-
-                    {/* Press Enter to see all */}
-                    <Divider sx={{ my: 0.75 }} />
-                    <ListItemButton
-                      onClick={() => {
-                        handleSelectResult(`/campus/people?q=${encodeURIComponent(searchTerm.trim())}`, 'SEE_ALL');
-                      }}
-                      sx={{ borderRadius: 2, justifyContent: 'center', py: 1 }}
-                    >
-                      <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600 }}>
-                        View all matching directory records for "{searchTerm}" →
-                      </Typography>
-                    </ListItemButton>
-                  </Box>
-                ) : (
-                  <Box sx={{ py: 3, px: 2, textAlign: 'center' }}>
-                    <Typography variant="body2" color="text.secondary">
-                      No matches found for "{searchTerm}". Press Enter to search directory.
-                    </Typography>
-                  </Box>
-                )}
-              </Paper>
-            )}
+          {/* Global search: pages, features and records this person may open (one component for every persona). */}
+          <Box sx={{ width: '100%', maxWidth: 400, display: { xs: 'none', sm: 'block' } }}>
+            <GlobalSearch />
           </Box>
         </Stack>
 
         {/* Right: quick payment, language, notifications, account. Install lives in the floating prompt. */}
         <Stack direction="row" alignItems="center" spacing={{ xs: 0.5, sm: 1 }} sx={{ flexShrink: 0 }}>
+          {/* Phones: the same search, full width in an overlay. */}
+          <IconButton onClick={() => setMobileSearchOpen(true)} aria-label="Search the portal" sx={{ display: { xs: 'inline-flex', sm: 'none' } }}>
+            <SearchRoundedIcon />
+          </IconButton>
           {/* Nexora, the AI workspace (every persona), as a toggle: pressed again it closes and returns to the page
               the person came from. Tuition & Accounts stays in the sidebar under Finance. */}
           <Tooltip title={inNexora ? 'Close Nexora and return to where you were' : 'Open Nexora, your AI workspace'}>
@@ -609,6 +372,10 @@ export const Header = ({ onOpenMobile, showMenuButton = false }) => {
           </Menu>
         </Stack>
       </Toolbar>
+      <Dialog open={mobileSearchOpen} onClose={() => setMobileSearchOpen(false)} fullWidth maxWidth="sm" aria-label="Search the portal"
+        PaperProps={{ sx: { alignSelf: 'flex-start', mt: 2, mx: 1.5, width: 'calc(100% - 24px)', p: 1.5, bgcolor: 'background.default' } }}>
+        <GlobalSearch variant="overlay" autoFocus onNavigate={() => setMobileSearchOpen(false)} />
+      </Dialog>
     </AppBar>
   );
 };

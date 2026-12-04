@@ -26,3 +26,4 @@ export { chatApi } from './chatApi.js';
 export { analyticsApi } from './analyticsApi.js';
 export { nexoraApi } from './nexoraApi.js';
 export { viewAsApi } from './viewAsApi.js';
+export { searchApi } from './searchApi.js';

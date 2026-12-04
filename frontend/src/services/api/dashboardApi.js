@@ -7,6 +7,7 @@ export const dashboardApi = {
   getStudent: () => apiClient.get('/dashboard/student', { demoLatency: true }),
   /** Per-user widget order for drag-and-drop dashboards ("student" | "faculty"). */
   getLayout: (key) => apiClient.get(`/dashboard/layout/${key}`),
-  saveLayout: (key, order) => apiClient.put(`/dashboard/layout/${key}`, { order }),
+  // `hidden` (student customization): widgets the user chose not to show. Omitted, the saved hidden set is kept.
+  saveLayout: (key, order, hidden) => apiClient.put(`/dashboard/layout/${key}`, hidden === undefined ? { order } : { order, hidden }),
   resetLayout: (key) => apiClient.delete(`/dashboard/layout/${key}`),
 };

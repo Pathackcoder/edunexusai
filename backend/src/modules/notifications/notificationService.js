@@ -5,6 +5,15 @@ import { recordAudit } from '../audit/auditService.js';
 
 /** Notifications are Edunexus-owned rows, scoped to one recipient. */
 
+const LEGACY_ADMIN_TICKET_LINK = '/admin?ops=support';
+/**
+ * Ticket notifications sent to administrators before links named the ticket pointed at the queue only. They record
+ * the ticket (sourceRefId), so "View details" opens that ticket; the stored row is not changed.
+ */
+const linkOf = (notification) => (notification.sourceType === 'SUPPORT_TICKET' && notification.sourceRefId && notification.link === LEGACY_ADMIN_TICKET_LINK
+  ? `${LEGACY_ADMIN_TICKET_LINK}&ticket=${encodeURIComponent(notification.sourceRefId)}`
+  : notification.link);
+
 function present(notification) {
   return {
     id: notification.id,
@@ -17,7 +26,7 @@ function present(notification) {
     time: formatTimeAgo(notification.createdAt),
     timestamp: formatTimestamp(notification.createdAt),
     isRead: notification.isRead,
-    link: notification.link,
+    link: linkOf(notification),
     priority: notification.priority,
     sourceType: notification.sourceType,
   };
