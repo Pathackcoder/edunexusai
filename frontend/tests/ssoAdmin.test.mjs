@@ -54,7 +54,7 @@ describe('role administration', () => {
   it('the user list shows every role of an account with its record status', () => {
     const page = read('pages/admin/AdminUsersPage.jsx');
     assert.match(page, /user\.roleDetails/);
-    assert.match(page, /const ROLES = \['STUDENT', 'FACULTY', 'STAFF', 'ALUMNI', 'ADMIN'\]/);
+    assert.match(page, /const ROLES = \['STUDENT', 'FACULTY', 'STAFF', 'ADMIN'\]/, 'Alumni is no longer offered');
     assert.match(page, /<AccountAccessDrawer userId=\{accessFor\}/);
   });
 

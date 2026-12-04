@@ -97,6 +97,24 @@ describe('help desk tickets', () => {
     const other = await api(`/support/tickets/${id}`, { token: await login('student') });
     assert.equal(other.status, 403, 'another user cannot read the ticket');
   });
+
+  it("an administrator's ticket notification opens that ticket (older notifications too)", async () => {
+    const faculty = await login('faculty');
+    const admin = await login('admin');
+    const created = await api('/support/tickets', { method: 'POST', token: faculty, body: { category: 'IT Access', subject: 'Wi-Fi certificate', description: 'The campus Wi-Fi rejects my certificate.' } });
+    const { id, reference } = created.body.data;
+    const note = (await notificationsFor('admin')).find((n) => n.title === `New support ticket ${reference}`);
+    assert.equal(note.link, `/admin?ops=support&ticket=${id}`);
+    // A notification stored before links named the ticket still opens it; the stored row is not changed.
+    const { prisma } = await import('../src/db/prisma.js');
+    await prisma.notification.updateMany({ where: { sourceType: 'SUPPORT_TICKET', sourceRefId: id }, data: { link: '/admin?ops=support' } });
+    assert.equal((await notificationsFor('admin')).find((n) => n.title === `New support ticket ${reference}`).link, `/admin?ops=support&ticket=${id}`);
+    assert.equal((await prisma.notification.findFirst({ where: { sourceType: 'SUPPORT_TICKET', sourceRefId: id } })).link, '/admin?ops=support');
+    // The detail view the link opens can load it.
+    const detail = await api(`/support/tickets/${id}`, { token: admin });
+    assert.equal(detail.status, 200);
+    assert.equal(detail.body.data.reference, reference);
+  });
 });
 
 describe('forms, resources and broadcasts', () => {

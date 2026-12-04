@@ -25,7 +25,10 @@ describe('claims', () => {
 describe('institution-specific mapping rules', () => {
   it('accepts community roles only; administrative roles can never be mapped', () => {
     assert.equal(validateMappingRule({ externalValue: 'learner', targetRole: 'STUDENT' }).ok, true);
-    assert.equal(validateMappingRule({ externalValue: 'alumni', targetRole: 'alumni' }).rule.targetRole, 'ALUMNI');
+    // Alumni is no longer offered: no rule may target it.
+    const alumni = validateMappingRule({ externalValue: 'alumni', targetRole: 'alumni' });
+    assert.equal(alumni.ok, false);
+    assert.match(alumni.errors.targetRole, /no longer offered/);
     const admin = validateMappingRule({ externalValue: 'it-admins', targetRole: 'ADMIN' });
     assert.equal(admin.ok, false);
     assert.match(admin.errors.targetRole, /never from an identity provider/);
@@ -101,9 +104,9 @@ describe('first sign-in account linking', () => {
 
 describe('role synchronisation on sign-in', () => {
   it('grants every role this sign-in establishes and withdraws only this provider\'s stale sources', () => {
-    const plan = planRoleSync({ current: ['FACULTY', 'ALUMNI'], desired: ['STUDENT', 'FACULTY'] });
+    const plan = planRoleSync({ current: ['FACULTY', 'STAFF'], desired: ['STUDENT', 'FACULTY'] });
     assert.deepEqual(plan.grant.sort(), ['FACULTY', 'STUDENT']);
-    assert.deepEqual(plan.withdraw, ['ALUMNI']);
+    assert.deepEqual(plan.withdraw, ['STAFF']);
   });
 
   it('never grants an administrative role, whatever is asked', () => {
@@ -112,5 +115,18 @@ describe('role synchronisation on sign-in', () => {
 
   it('an empty assertion withdraws everything this provider granted, and nothing else', () => {
     assert.deepEqual(planRoleSync({ current: ['STUDENT'], desired: [] }), { grant: [], withdraw: ['STUDENT'] });
+  });
+});
+
+describe('retired roles (Alumni is no longer offered)', () => {
+  it('an existing mapping rule that targets alumni grants nothing', () => {
+    const { mapped } = mapExternalValues(['alumni'], [{ externalValue: 'alumni', targetRole: 'ALUMNI' }]);
+    assert.equal(mapped.size, 0);
+  });
+
+  it('a sign-in never withdraws alumni from someone who already holds it', () => {
+    const plan = planRoleSync({ current: ['ALUMNI', 'STAFF'], desired: [] });
+    assert.deepEqual(plan.withdraw, ['STAFF']);
+    assert.deepEqual(planRoleSync({ current: [], desired: ['ALUMNI', 'STUDENT'] }).grant, ['STUDENT']);
   });
 });

@@ -82,6 +82,7 @@ export const AdminRolesPage = () => {
                   </Stack>
 
                   <Typography variant="body2" color="text.secondary">{role.description}</Typography>
+                  {role.retired && <Typography variant="caption" color="warning.dark">No longer offered: listed only because some accounts still hold it. It cannot be assigned to anyone new.</Typography>}
                   <Typography variant="caption" color="text.secondary">{role.category === 'ADMINISTRATIVE' ? 'Administrative role: what the person may manage. Never granted by a university sign-in.' : 'Community role: a relationship with the institution, backed by its record.'}</Typography>
 
                   <Box sx={{ pt: 1.75, borderTop: 1, borderColor: 'divider' }}>

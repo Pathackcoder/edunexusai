@@ -17,7 +17,8 @@ import { StatCard } from '../../components/common/StatCard';
 import { DataState } from '../../components/common/DataState';
 import { LineChart, BarChart, ChartTable } from '../../components/charts/Charts';
 import { useApiQuery } from '../../hooks/useApiQuery';
-import { lmsApi, sisApi } from '../../services/api';
+import { useMoodleAssignments } from '../../hooks/useMoodleAssignments';
+import { sisApi } from '../../services/api';
 import { useSisProfile } from '../../hooks/useSisProfile';
 import { SisNotice } from '../../components/sis/SisNotice';
 import { pretty } from '../../components/sis/sisData';
@@ -32,7 +33,7 @@ const GRADE_ORDER = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-
 export const InsightsPage = () => {
   const { data: overview, loading, error, refetch } = useApiQuery(() => sisApi.myOverview());
   const sisProfile = useSisProfile();
-  const moodleWork = useApiQuery(() => lmsApi.myMoodleAssignments());
+  const moodleWork = useMoodleAssignments();
   const [tables, setTables] = useState(false);
 
   const academic = overview?.state === 'OK' && overview.academic.state === 'OK' ? overview.academic.data : null;

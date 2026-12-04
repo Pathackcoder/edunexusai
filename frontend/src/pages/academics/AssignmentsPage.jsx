@@ -8,8 +8,7 @@ import { MoodleNotice, MoodleUnavailablePart } from '../../components/lms/Moodle
 import { PageHeader } from '../../components/common/PageHeader';
 import { FilterChips } from '../../components/common/FilterChips';
 import { EmptyState } from '../../components/common/EmptyState';
-import { useApiQuery } from '../../hooks/useApiQuery';
-import { lmsApi } from '../../services/api';
+import { useMoodleAssignments } from '../../hooks/useMoodleAssignments';
 import { DataState } from '../../components/common/DataState';
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -21,7 +20,7 @@ const open = (a) => ['NOT_SUBMITTED', 'DRAFT'].includes(a.state);
  * or unavailable. Submitting happens in Moodle.
  */
 export const AssignmentsPage = () => {
-  const { data, loading, error, refetch } = useApiQuery(() => lmsApi.myMoodleAssignments());
+  const { data, loading, error, refetch } = useMoodleAssignments();
   const assignments = data?.assignments ?? [];
   const [filter, setFilter] = useState('all');
   const now = Date.now();

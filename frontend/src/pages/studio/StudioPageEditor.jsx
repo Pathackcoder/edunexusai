@@ -20,7 +20,7 @@ import { ScheduleDialog, scheduleSummary } from './ScheduleDialog';
 import { useApiQuery } from '../../hooks/useApiQuery';
 import { useStudioMode } from './studioMode';
 
-const settingsOf = (p) => ({ title: p.title, slug: p.slug, summary: p.summary, audiences: p.audiences, showInNav: p.showInNav, navLabel: p.navLabel, sortOrder: p.sortOrder });
+const settingsOf = (p) => ({ title: p.title, slug: p.slug, summary: p.summary, audiences: p.audiences, showInNav: p.showInNav, navLabel: p.navLabel, sortOrder: p.sortOrder, navPlacement: p.navPlacement ?? {} });
 
 /**
  * /studio/pages/:id/edit (older links, the pages list): turn on edit mode and continue on the

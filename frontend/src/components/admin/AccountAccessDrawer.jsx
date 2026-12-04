@@ -206,7 +206,8 @@ export function AccountAccessDrawer({ userId, tiers = [], onClose, onChanged }) 
               onChange={(e) => run(() => adminApi.updateUser(userId, { tierKey: e.target.value }), 'Student tier changed.')}
               SelectProps={{ native: true }}
               InputLabelProps={{ shrink: true }}
-              sx={{ mt: 2, maxWidth: 260 }}
+              // Phones: room between the source chips and the field's label (the Stack's spacing would otherwise win over mt).
+              sx={(theme) => ({ mt: 2, maxWidth: 260, [theme.breakpoints.down('sm')]: { '&&': { mt: 2 }, maxWidth: 'none' } })}
             >
               {tiers.map((tier) => <option key={tier.key} value={tier.key}>{tier.name}</option>)}
             </TextField>
@@ -261,7 +262,6 @@ export function AccountAccessDrawer({ userId, tiers = [], onClose, onChanged }) 
                       {option.how === 'LINK_SIS_RECORD' && <Typography variant="caption" color="text.secondary">Added by linking the person&apos;s CampusCore {option.key.toLowerCase()} record.</Typography>}
                       {option.how === 'RECORD_REQUIRED' && <Typography variant="caption" color="text.secondary">{option.reason}</Typography>}
                       {option.how === 'CREATE_STAFF_RECORD' && <Typography variant="caption" color="text.secondary">Needs the staff member&apos;s employee number (creates their staff record).</Typography>}
-                      {option.key === 'ALUMNI' && <Typography variant="caption" color="text.secondary">Assigned under the institution&apos;s alumni policy.</Typography>}
                     </Box>
                     {option.how === 'LINK_SIS_RECORD' && <Button size="sm" variant="secondary" onClick={() => setLinkType(option.key)}>Link CampusCore record</Button>}
                     {option.how === 'CREATE_STAFF_RECORD' && (

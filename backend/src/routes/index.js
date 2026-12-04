@@ -34,6 +34,7 @@ import { publicRoutes } from '../modules/public/publicRoutes.js';
 import { chatRoutes } from '../modules/chat/chatRoutes.js';
 import { analyticsRoutes } from '../modules/analytics/analyticsRoutes.js';
 import { viewAsRoutes } from '../modules/viewAs/viewAsRoutes.js';
+import { searchRoutes } from '../modules/search/searchRoutes.js';
 
 /**
  * The v1 surface. One line per domain; each module owns its own routes, validation and
@@ -60,6 +61,8 @@ apiV1.use('/finance', financeRoutes);
 apiV1.use('/financial-aid', financialAidRoutes);
 apiV1.use('/notifications', notificationRoutes);
 apiV1.use('/directory', directoryRoutes);
+// The header's global search (records the signed-in person may open; pages are matched in the browser).
+apiV1.use('/search', searchRoutes);
 apiV1.use('/library', libraryRoutes);
 apiV1.use('/campus-safety', campusSafetyRoutes);
 apiV1.use('/profile', profileRoutes);

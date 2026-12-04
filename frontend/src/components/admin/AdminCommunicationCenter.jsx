@@ -36,6 +36,7 @@ import { Badge } from '../common/Badge';
 import { Modal } from '../common/Modal';
 import { useToast } from '../common/Toast';
 import { StudentRecipientPicker, splitRecipients } from './StudentRecipientPicker';
+import { phoneWrapTabsSx } from '../common/phoneLayout';
 
 const TEMPLATES = [
   {
@@ -293,7 +294,7 @@ export const AdminCommunicationCenter = ({ initialAudience = null }) => {
               variant="scrollable" scrollButtons="auto"
               value={activeTab}
               onChange={(_, v) => setActiveTab(v)}
-              sx={{ minHeight: 38, '& .MuiTab-root': { minHeight: 38, py: 0.5, px: 1.5, fontSize: '0.8125rem' } }}
+              sx={[{ minHeight: 38, '& .MuiTab-root': { minHeight: 38, py: 0.5, px: 1.5, fontSize: '0.8125rem' } }, phoneWrapTabsSx]}
             >
               <Tab label={`Dispatched (${broadcasts.length})`} value="sent" />
               <Tab label={`Scheduled (${scheduled.length})`} value="scheduled" />

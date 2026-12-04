@@ -155,7 +155,8 @@ export const AdminDocumentsWidget = ({ faculty = false }) => {
                 <MenuItem value="STUDENT">Students</MenuItem>
                 <MenuItem value="FACULTY">Faculty</MenuItem>
                 <MenuItem value="STAFF">Staff</MenuItem>
-                <MenuItem value="ALUMNI">Alumni</MenuItem>
+                {/* Alumni is no longer offered; a resource that already targets it keeps that audience. */}
+                {form.audience === 'ALUMNI' && <MenuItem value="ALUMNI">Alumni (no longer offered)</MenuItem>}
               </TextField>
             )}
           </Stack>

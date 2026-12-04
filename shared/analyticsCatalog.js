@@ -8,7 +8,9 @@
 export const ANALYTICS_SCHEMA_VERSION = 1;
 
 export const DEVICE_CLASSES = ['MOBILE', 'TABLET', 'DESKTOP'];
-export const ROLE_KEYS = ['STUDENT', 'FACULTY', 'STAFF', 'ALUMNI', 'ADMIN'];
+// Roles analytics segments by and filters on. Alumni is no longer offered by the portal, so it is not a segment;
+// its label is kept so a historical row still reads properly.
+export const ROLE_KEYS = ['STUDENT', 'FACULTY', 'STAFF', 'ADMIN'];
 /** Which workspace a page view belongs to: one role, or SHARED (a page every role shares). */
 export const CONTEXT_KEYS = [...ROLE_KEYS, 'SHARED'];
 export const ROLE_LABELS = { STUDENT: 'Students', FACULTY: 'Faculty', STAFF: 'Staff', ALUMNI: 'Alumni', ADMIN: 'Administrators', SHARED: 'Shared pages' };
@@ -209,12 +211,6 @@ export const WIDGETS = [
     ['staff.resources', 'Resources for staff'],
     ['staff.requests', 'My requests & help desk'],
   ]),
-  ...widgets('Alumni dashboard', 'ALUMNI', [
-    ['alumni.announcements', 'Alumni news'],
-    ['alumni.community', 'Networking, mentoring & giving'],
-    ['alumni.calendar', 'Campus events & calendar'],
-    ['alumni.resources', 'Alumni resources'],
-  ]),
 ];
 const WIDGET_BY_KEY = new Map(WIDGETS.map((widget) => [widget.key, widget]));
 export const widgetByKey = (key) => WIDGET_BY_KEY.get(key) ?? null;
@@ -235,7 +231,7 @@ export const FEATURES = [
   feature('assistant.question_asked', 'Asked a question', 'AI assistant', 'SERVER', 'COMPLETE'),
   feature('notifications.opened', 'Opened the notification bell', 'Notifications', 'BROWSER', 'OPEN'),
   feature('notifications.read', 'Marked a notification read', 'Notifications', 'SERVER', 'COMPLETE'),
-  feature('search.result_selected', 'Chose a global search result', 'Global search', 'BROWSER', 'COMPLETE', ['PERSON', 'COURSE', 'QUICK_NAV', 'SEE_ALL']),
+  feature('search.result_selected', 'Chose a global search result', 'Global search', 'BROWSER', 'COMPLETE', ['PERSON', 'COURSE', 'QUICK_NAV', 'SEE_ALL', 'PAGE', 'EVENT', 'ANNOUNCEMENT', 'USER', 'TICKET']),
   feature('directory.searched', 'Searched the directory', 'Directory', 'BROWSER', 'COMPLETE', ['PEOPLE', 'CAMPUS']),
   feature('moodle.opened', 'Opened Moodle from the portal', 'Moodle', 'BROWSER', 'COMPLETE', ['COURSE', 'ASSIGNMENT', 'ACTIVITY', 'LOGIN', 'GRADER']),
   feature('campuscore.opened', 'Opened CampusCore from the portal', 'CampusCore', 'BROWSER', 'COMPLETE'),
@@ -246,6 +242,7 @@ export const FEATURES = [
   feature('transcripts.requested', 'Requested an official transcript', 'Transcripts', 'SERVER', 'COMPLETE'),
   feature('calendar.connected', 'Connected an external calendar', 'Calendar sync', 'SERVER', 'COMPLETE'),
   feature('dashboard.reordered', 'Rearranged dashboard widgets', 'Dashboard', 'BROWSER', 'COMPLETE'),
+  feature('dashboard.customized', 'Saved a personalized dashboard (widgets shown, hidden or reordered)', 'Dashboard', 'BROWSER', 'COMPLETE'),
   feature('pwa.install_prompted', 'Chose "Install app"', 'Mobile app (PWA)', 'BROWSER', 'COMPLETE'),
   feature('language.changed', 'Changed the portal language', 'Language', 'BROWSER', 'COMPLETE'),
 ];

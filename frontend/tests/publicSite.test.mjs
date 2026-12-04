@@ -30,9 +30,9 @@ describe('public site (no account)', () => {
 });
 
 describe('alumni and audiences in the Studio', () => {
-  it('Studio offers Alumni everywhere and Public except on forms', () => {
+  it('Studio no longer offers Alumni; Public everywhere except on forms', () => {
     const common = read('pages/studio/studioCommon.jsx');
-    assert.match(common, /\['alumni', 'Alumni'\]\]/);
+    assert.match(common, /export const AUDIENCE_OPTIONS = \[\['students', 'Students'\], \['faculty', 'Faculty'\], \['staff', 'Staff \/ admins'\]\];/);
     assert.match(read('pages/studio/StudioForms.jsx'), /\{AUDIENCE_OPTIONS\.map/);
     assert.doesNotMatch(read('pages/studio/StudioForms.jsx'), /PUBLIC_AUDIENCE_OPTION/);
     assert.match(read('pages/studio/StudioContentList.jsx'), /\[\.\.\.AUDIENCE_OPTIONS, PUBLIC_AUDIENCE_OPTION\]/);

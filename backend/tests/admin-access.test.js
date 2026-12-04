@@ -142,6 +142,6 @@ describe('removing one role', () => {
 describe('institution boundaries', () => {
   it('another institution’s account is invisible to this administrator', async () => {
     assert.equal((await api(`/admin/users/${outsider.id}/access`, { token: admin })).status, 404);
-    assert.equal((await api(`/admin/users/${outsider.id}/roles`, { method: 'POST', token: admin, body: { role: 'ALUMNI' } })).status, 404);
+    assert.equal((await api(`/admin/users/${outsider.id}/roles`, { method: 'POST', token: admin, body: { role: 'STAFF' } })).status, 404);
   });
 });

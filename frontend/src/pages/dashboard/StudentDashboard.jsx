@@ -25,7 +25,9 @@ import { useAuth } from '../../context/AuthContext';
 import { useFinance } from '../../context/FinanceContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useApiQuery } from '../../hooks/useApiQuery';
-import { dashboardApi, academicApi, lmsApi, sisApi } from '../../services/api';
+import { useMoodleAssignments } from '../../hooks/useMoodleAssignments';
+import { UPCOMING_ASSIGNMENTS_MAX, upcomingAssignments } from './upcomingAssignments';
+import { dashboardApi, academicApi, sisApi } from '../../services/api';
 import { SisNotice } from '../../components/sis/SisNotice';
 import { pretty, todaysClasses as sisTodaysClasses } from '../../components/sis/sisData';
 import { MoodleNotice } from '../../components/lms/MoodleNotice';
@@ -49,6 +51,11 @@ import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import { NotificationTicker } from '../../components/dashboard/NotificationTicker';
 import { CampusHeroIllustration } from '../../assets/illustrations/CampusHeroIllustration';
 import { DataState, ErrorPanel, StaleDataNotice } from '../../components/common/DataState';
+import { FadeIn } from '../../components/common/Skeletons';
+import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
+import { CustomizeToolbar, EmptyDashboardState, PendingWidgetCard, RemoveWidgetButton, ResetDashboardDialog, WidgetLibraryDrawer } from '../../components/dashboard/DashboardCustomizer';
+import { addToDraft, cmsLayoutFor, draftChanged, draftPayload, isContentCard, isOnDashboard, removeFromDraft, reorderDraft, startDraft, widgetCount } from './dashboardPersonalization';
+import Skeleton from '@mui/material/Skeleton';
 
 const ACCENTS = ['primary.main', 'secondary.main', 'info.main'];
 
@@ -74,6 +81,36 @@ const BreakdownRow = ({ color = 'primary.main', label, value, divider = false })
       {value}
     </Typography>
   </Stack>
+);
+
+/** First-load placeholder for Upcoming assignments: the same card shape and grid as the real list, shimmering. */
+const AssignmentCardsSkeleton = ({ count = 4 }) => (
+  <Box role="status" aria-live="polite" aria-busy="true">
+    <Box component="span" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Loading your Moodle assignments…</Box>
+    <Box aria-hidden sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1 }}>
+      {Array.from({ length: count }, (_, index) => (
+        <FadeIn key={index} delay={index * 60}>
+          <Stack
+            direction="row"
+            alignItems="center"
+            spacing={1.5}
+            sx={{ p: 1.25, pl: 1.5, borderRadius: 2.5, border: 1, borderColor: 'divider', bgcolor: 'background.subtle' }}
+          >
+            <Skeleton variant="rounded" width={4} height={58} sx={{ borderRadius: 2, flexShrink: 0 }} />
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Skeleton variant="rounded" width="30%" height={9} sx={{ borderRadius: '6px' }} />
+              <Skeleton variant="rounded" width={`${78 - (index % 3) * 12}%`} height={13} sx={{ borderRadius: '6px', mt: 0.9 }} />
+              <Skeleton variant="rounded" width="46%" height={9} sx={{ borderRadius: '6px', mt: 0.9 }} />
+            </Box>
+            <Stack alignItems="flex-end" spacing={0.75} sx={{ flexShrink: 0 }}>
+              <Skeleton variant="rounded" width={64} height={20} sx={{ borderRadius: '999px' }} />
+              <Skeleton variant="rounded" width={112} height={28} sx={{ borderRadius: '8px' }} />
+            </Stack>
+          </Stack>
+        </FadeIn>
+      ))}
+    </Box>
+  </Box>
 );
 
 /**
@@ -106,7 +143,7 @@ export const StudentDashboard = () => {
 
   const schedule = payload('dashboard.schedule');
   const grades = payload('dashboard.progress');
-  const moodleWork = useApiQuery(() => lmsApi.myMoodleAssignments());
+  const moodleWork = useMoodleAssignments();
   const announcements = payload('dashboard.announcements') ?? [];
   const aid = payload('dashboard.financial_aid');
   const library = payload('dashboard.library');
@@ -116,10 +153,93 @@ export const StudentDashboard = () => {
   // drag-and-drop order (dashboard_layouts) is applied on top.
   // A published CMS layout (Studio → Dashboards → Student) may reorder, retitle or hide the
   // widgets this student already has and add content cards; without one nothing changes.
-  const cmsLayout = useCmsDashboardLayout('student');
+  // The student's own placements override the layout's default-hidden widgets (presentation only).
+  const cmsLayout = cmsLayoutFor(useCmsDashboardLayout('student'), data?.layout ?? [], data?.hiddenWidgets ?? []);
   const availableKeys = applyCmsLayout((data?.widgets ?? []).filter((key) => has(key)).map((key) => ({ key })), cmsLayout).map((item) => item.key);
   const layout = useDashboardLayout('student', data?.layout, availableKeys);
   const readOnly = useReadOnly();
+
+  // Personalization: the student chooses which of their ENTITLED widgets to show, and in what order. The widget
+  // library comes from the server (entitled widgets only) and every save is checked there again.
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(null);
+  const [initialDraft, setInitialDraft] = useState(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [widgetLibrary, setWidgetLibrary] = useState({ widgets: null, loading: false, error: null });
+  const [saving, setSaving] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
+
+  const loadLibrary = async () => {
+    setWidgetLibrary((current) => ({ ...current, loading: true, error: null }));
+    try {
+      const res = await dashboardApi.getLayout('student');
+      setWidgetLibrary({ widgets: res.widgets ?? [], loading: false, error: null });
+    } catch (caught) {
+      setWidgetLibrary({ widgets: null, loading: false, error: caught?.message || 'The widget library could not be loaded.' });
+    }
+  };
+  const startCustomizing = ({ openLibrary = false } = {}) => {
+    const initial = startDraft(layout.order, data?.hiddenWidgets ?? []);
+    setDraft(initial);
+    setInitialDraft(initial);
+    setEditing(true);
+    setLibraryOpen(openLibrary);
+    loadLibrary();
+  };
+  const stopCustomizing = () => {
+    setEditing(false);
+    setDraft(null);
+    setInitialDraft(null);
+    setLibraryOpen(false);
+  };
+  const saveCustomization = async () => {
+    if (!widgetLibrary.widgets) {
+      showToast('Your widgets are still loading. Try again in a moment.', 'info');
+      return;
+    }
+    setSaving(true);
+    try {
+      const { order, hidden } = draftPayload(draft, widgetLibrary.widgets.map((widget) => widget.key));
+      await layout.persist(order, { hidden });
+      stopCustomizing();
+      showToast('Dashboard saved.');
+      refetch();
+    } catch (caught) {
+      showToast(caught?.message || 'Your dashboard could not be saved. Try again.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+  const confirmReset = async () => {
+    setResetting(true);
+    try {
+      await layout.reset({ throwOnError: true });
+      setResetOpen(false);
+      stopCustomizing();
+      showToast('Dashboard reset to the default.');
+      refetch();
+    } catch (caught) {
+      showToast(caught?.message || 'Your dashboard could not be reset. Try again.', 'error');
+    } finally {
+      setResetting(false);
+    }
+  };
+  const libraryWidget = (key) => widgetLibrary.widgets?.find((widget) => widget.key === key);
+  // While customizing, the draft decides what is on the grid; a widget added from the library shows a placeholder
+  // until the dashboard is saved and its data is loaded.
+  const dashboardItems = (items) => {
+    if (!editing || !draft) return items;
+    const byKey = new Map(items.map((item) => [item.key, item]));
+    return draft.order.map((key) => byKey.get(key) ?? {
+      key,
+      label: libraryWidget(key)?.label ?? key,
+      span: { md: 6, lg: 4 },
+      size: 'standard',
+      node: <PendingWidgetCard widgetKey={key} label={libraryWidget(key)?.label ?? key} description={libraryWidget(key)?.description} />,
+    });
+  };
+  const visibleWidgetCount = widgetCount(editing && draft ? draft.order : layout.order);
 
   // Class times come from CampusCore SIS (the official schedule), never from local records.
   const sisOverview = useApiQuery(() => sisApi.myOverview());
@@ -129,16 +249,16 @@ export const StudentDashboard = () => {
   // Classes registered for a later term (registration usually happens for the next term).
   const upcomingTerm = (sisOverview.data?.terms ?? []).find((t) => !t.isCurrent && t.registered > 0 && (sisOverview.data?.classTermIds ?? []).includes(t.id)) ?? null;
   // Coursework is Moodle's: the widget reads live Moodle assignments, not local records.
+  // Everything still to submit, soonest first; FitList shows up to UPCOMING_ASSIGNMENTS_MAX and links the rest.
   const weekAhead = Date.now() + 7 * 24 * 60 * 60 * 1000;
-  const pendingAssignments = (moodleWork.data?.assignments ?? [])
-    .filter((a) => ['NOT_SUBMITTED', 'DRAFT'].includes(a.state) && a.dueDate && new Date(a.dueDate).getTime() < weekAhead)
+  const pendingAssignments = upcomingAssignments(moodleWork.data?.assignments)
     .map((a) => ({
       id: a.assignmentId,
       courseCode: a.course?.shortName,
       title: a.name,
       formattedDueDate: new Date(a.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
       dueTime: new Date(a.dueDate).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
-      urgency: a.overdue ? 'overdue' : 'due-soon',
+      urgency: a.overdue ? 'overdue' : new Date(a.dueDate).getTime() < weekAhead ? 'due-soon' : 'upcoming',
       url: a.url,
     }));
   const submittedCount = (moodleWork.data?.assignments ?? []).filter((a) => ['SUBMITTED', 'GRADED', 'GRADED_NOT_RELEASED'].includes(a.state)).length;
@@ -245,8 +365,14 @@ export const StudentDashboard = () => {
                     sx={{ ...heroChipSx, maxWidth: '100%' }}
                   />
                 )}
-                {layout.isCustomised && !readOnly && (
-                  <Chip icon={<RestartAltRoundedIcon />} label={t('Reset layout')} onClick={layout.reset} sx={heroChipSx} />
+                {!readOnly && !editing && (
+                  <Chip
+                    icon={<TuneRoundedIcon />}
+                    label={t('Customize dashboard')}
+                    onClick={() => startCustomizing()}
+                    aria-label="Customize dashboard: add, remove or reorder widgets"
+                    sx={heroChipSx}
+                  />
                 )}
               </>
             }
@@ -257,14 +383,31 @@ export const StudentDashboard = () => {
             }
           />
 
+          {editing && draft && (
+            <CustomizeToolbar
+              dirty={draftChanged(draft, initialDraft)}
+              saving={saving}
+              onAddWidgets={() => setLibraryOpen(true)}
+              onReset={() => setResetOpen(true)}
+              onCancel={stopCustomizing}
+              onSave={saveCustomization}
+            />
+          )}
+
+          {visibleWidgetCount === 0 && (
+            <EmptyDashboardState canEdit={!readOnly} onAddWidgets={() => (editing ? setLibraryOpen(true) : startCustomizing({ openLibrary: true }))} />
+          )}
+
           <SortableDashboard
-            ariaLabel="Dashboard widgets"
-            order={layout.order}
-            onOrderChange={async (next) => {
-              const saved = await layout.persist(next);
-              if (!saved) showToast('Layout saved on this device only — the server could not be reached.', 'info');
-            }}
-            items={applyCmsLayout([
+            ariaLabel={editing ? 'Dashboard widgets, customizing' : 'Dashboard widgets'}
+            order={editing && draft ? draft.order : layout.order}
+            disabled={!editing}
+            editing={editing}
+            onOrderChange={(next) => setDraft((current) => (current ? reorderDraft(current, next) : current))}
+            renderItemActions={editing ? (key, item) => (isContentCard(key) ? null : (
+              <RemoveWidgetButton label={item.label ?? key} onRemove={() => setDraft((current) => removeFromDraft(current, key))} />
+            )) : undefined}
+            items={dashboardItems(applyCmsLayout([
             { key: 'dashboard.schedule', label: "Today's schedule", span: { md: 6, lg: 4 }, size: 'standard', node: (
 <WidgetCard
                   title="Today’s schedule"
@@ -444,23 +587,32 @@ export const StudentDashboard = () => {
             { key: 'dashboard.assignments', label: "Upcoming assignments", span: { md: 12, lg: 8 }, size: 'large', node: (
 <WidgetCard
                   title="Upcoming assignments"
-                  subtitle={`Moodle · next seven days · ${submittedCount} submitted`}
+                  subtitle={`Moodle · soonest due first · ${submittedCount} submitted`}
                   icon={AssignmentOutlinedIcon}
                   tone="info"
                   actionLabel="All assignments"
                   actionTo="/academics/assignments"
                 >
-                  {panelBody('dashboard.assignments', () => (
-                    <>
+                  {panelBody('dashboard.assignments', () => moodleWork.loading ? (
+                    <AssignmentCardsSkeleton />
+                  ) : moodleWork.error ? (
+                    <ErrorPanel compact error={moodleWork.error} onRetry={moodleWork.refetch} />
+                  ) : (
+                    // FitList sizes itself from the card body's flex space, so the wrapper must pass it through.
+                    <FadeIn sx={{ position: 'relative', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+                      {/* An explicit refresh keeps the list on screen with a thin bar, never the skeleton. */}
+                      {moodleWork.refreshing && (
+                        <LinearProgress aria-label="Refreshing assignments" sx={{ position: 'absolute', top: -6, left: 0, right: 0, height: 2, borderRadius: 1 }} />
+                      )}
                       {moodleWork.data && moodleWork.data.status !== 'CONNECTED' && <MoodleNotice data={moodleWork.data} onRetry={moodleWork.refetch} />}
                       {moodleWork.data?.status === 'CONNECTED' && pendingAssignments.length === 0 && (
                         <WidgetEmpty icon={AssignmentOutlinedIcon} tone="info" title="You're all caught up">
-                          Nothing in your Moodle courses is due in the next seven days.
+                          Nothing in your Moodle courses is waiting to be submitted.
                         </WidgetEmpty>
                       )}
                       <FitList
                         items={pendingAssignments}
-                        max={6}
+                        max={UPCOMING_ASSIGNMENTS_MAX}
                         columns={{ xs: 1, sm: 2 }}
                         moreTo="/academics/assignments"
                         moreLabel="more due"
@@ -491,8 +643,8 @@ export const StudentDashboard = () => {
                               </Typography>
                             </Box>
                             <Stack alignItems="flex-end" spacing={0.75} sx={{ flexShrink: 0 }}>
-                              <Badge variant={assignment.urgency === 'overdue' ? 'danger' : 'warning'}>
-                                {assignment.urgency === 'overdue' ? 'Overdue' : 'Due soon'}
+                              <Badge variant={{ overdue: 'danger', 'due-soon': 'warning' }[assignment.urgency] ?? 'neutral'}>
+                                {{ overdue: 'Overdue', 'due-soon': 'Due soon' }[assignment.urgency] ?? 'Upcoming'}
                               </Badge>
                               <Button variant="outline" size="sm" component="a" href={assignment.url} target="_blank" rel="noopener noreferrer">
                                 Submit in Moodle
@@ -501,7 +653,7 @@ export const StudentDashboard = () => {
                           </Stack>
                         )}
                       />
-                    </>
+                    </FadeIn>
                   ))}
                 </WidgetCard>
             ) },
@@ -790,8 +942,23 @@ export const StudentDashboard = () => {
                 </WidgetCard>
             ) },
               ...advancedItems,
-            ].filter((item) => has(item.key)), cmsLayout)}
+            ].filter((item) => has(item.key)), cmsLayout))}
           />
+
+          {editing && draft && (
+            <WidgetLibraryDrawer
+              open={libraryOpen}
+              onClose={() => setLibraryOpen(false)}
+              widgets={widgetLibrary.widgets}
+              loading={widgetLibrary.loading}
+              error={widgetLibrary.error}
+              onRetry={loadLibrary}
+              isAdded={(key) => isOnDashboard(draft, key)}
+              onAdd={(key) => setDraft((current) => addToDraft(current, key))}
+              onRemove={(key) => setDraft((current) => removeFromDraft(current, key))}
+            />
+          )}
+          <ResetDashboardDialog open={resetOpen} busy={resetting} onCancel={() => setResetOpen(false)} onConfirm={confirmReset} />
 
           <PaymentModal
             isOpen={isPaymentModalOpen}

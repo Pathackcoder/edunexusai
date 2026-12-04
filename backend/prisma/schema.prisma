@@ -1734,13 +1734,15 @@ model AuditLog {
 
 /// User-specific widget order for a dashboard ("student" | "faculty").
 model DashboardLayout {
-  id           String   @id @default(uuid())
-  tenantId     String
-  userId       String
-  dashboardKey String
-  widgetOrder  String[]
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id            String   @id @default(uuid())
+  tenantId      String
+  userId        String
+  dashboardKey  String
+  widgetOrder   String[]
+  /// Widgets this user chose not to show (personal presentation only; never an entitlement).
+  hiddenWidgets String[] @default([])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)

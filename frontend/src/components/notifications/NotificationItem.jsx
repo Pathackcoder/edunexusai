@@ -1,5 +1,7 @@
 import React from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { inPlaceLink } from './notificationLink';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -21,6 +23,10 @@ const CATEGORY = {
 
 /** One notification row. Unread rows carry a tint, an accent edge and a dot. */
 export const NotificationItem = ({ notification, onMarkRead, compact = false }) => {
+  const { pathname } = useLocation();
+  const { isAdmin, isMultiRole } = useAuth();
+  // Already on the admin dashboard: open the linked item there instead of re-mounting the same dashboard at /admin.
+  const detailsLink = inPlaceLink(notification.link, { pathname, adminDashboardAtHome: isAdmin && !isMultiRole });
   const meta = CATEGORY[notification.category] ?? { icon: CampaignOutlinedIcon, tone: 'warning' };
   const unread = !notification.isRead;
 
@@ -68,7 +74,7 @@ export const NotificationItem = ({ notification, onMarkRead, compact = false }) 
               {notification.link && (
                 <Button
                   component={RouterLink}
-                  to={notification.link}
+                  to={detailsLink}
                   size="small"
                   endIcon={<ChevronRightRoundedIcon />}
                   onClick={() => onMarkRead && onMarkRead(notification.id)}

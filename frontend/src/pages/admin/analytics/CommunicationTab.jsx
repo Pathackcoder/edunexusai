@@ -57,22 +57,22 @@ export function CommunicationTab({ filters, refreshKey }) {
                 </Panel>
 
                 <Grid2>
-                  <Panel title="By kind of notification" info="What produced the notification: a broadcast from the Communication Center, a request or help desk update, a course announcement, and so on.">
+                  <Panel period title="By kind of notification" info="What produced the notification: a broadcast from the Communication Center, a request or help desk update, a course announcement, and so on.">
                     <RankTable ariaLabel="Notifications by kind" rows={data.bySource.map((row) => ({ ...row, label: SOURCE_LABELS[row.key] ?? title(row.key) }))} initialSort={{ key: 'sent', direction: 'desc' }} columns={readColumns('label', 'Kind', undefined, true)} />
                   </Panel>
-                  <Panel title="By audience" subtitle="Recipients holding each role" info="Notifications grouped by the roles their recipients hold. A recipient with two roles is counted under both, so the rows overlap.">
+                  <Panel period title="By audience" subtitle="Recipients holding each role" info="Notifications grouped by the roles their recipients hold. A recipient with two roles is counted under both, so the rows overlap.">
                     {data.byRole.length ? <RankTable ariaLabel="Notifications by recipient role" rows={data.byRole.map((row) => ({ ...row, label: roleLabel(row.key) }))} initialSort={{ key: 'sent', direction: 'desc' }} columns={readColumns('label', 'Role', undefined, true)} />
                       : <Typography variant="body2" color="text.secondary">Remove the role filter to compare audiences.</Typography>}
                   </Panel>
                 </Grid2>
 
-                <Panel title="By category" info="The category chosen when the notification was created.">
+                <Panel period title="By category" info="The category chosen when the notification was created.">
                   <RankTable ariaLabel="Notifications by category" rows={data.byCategory.map((row) => ({ ...row, label: title(row.key) }))} initialSort={{ key: 'sent', direction: 'desc' }} pageSize={8} columns={readColumns('label', 'Category')} />
                 </Panel>
               </>
             )}
 
-            <Panel title="Broadcasts" subtitle="Sent from the Communication Center in this period" info="Each broadcast with the number of people it was delivered to in the portal and how many have read it.">
+            <Panel period title="Broadcasts" subtitle="Sent from the Communication Center" info="Each broadcast with the number of people it was delivered to in the portal and how many have read it.">
               <RankTable
                 ariaLabel="Broadcasts"
                 rows={data.broadcasts.map((row) => ({ ...row, key: row.id, sentAtMs: new Date(row.sentAt).getTime() }))}
@@ -97,7 +97,7 @@ export function CommunicationTab({ filters, refreshKey }) {
             </Panel>
 
             {data.courseAnnouncements.posted > 0 && (
-              <Panel title="Course announcements" info="Announcements posted in the portal's own course pages in the period, and how many times they were marked read. Announcements published in CampusCore or Moodle are not counted here.">
+              <Panel period title="Course announcements" info="Announcements posted in the portal's own course pages in the period, and how many times they were marked read. Announcements published in CampusCore or Moodle are not counted here.">
                 <Typography variant="body2">
                   <strong>{formatNumber(data.courseAnnouncements.posted)}</strong> posted · <><strong>{formatNumber(data.courseAnnouncements.reads)}</strong> reads recorded</>
                 </Typography>

@@ -14,7 +14,7 @@ import { syncAcademicDomains } from '../../integrations/syncService.js';
 import { assertSisCapable, LIVE_ONLY_PROVIDERS } from '../../integrations/integrationService.js';
 import { onboardUser } from '../onboarding/onboardingService.js';
 import { assertRoleAssignable, assignRoles, roleStatusesFor } from './accessService.js';
-import { grantRole, ROLE_CATEGORY } from '../roles/roleAssignments.js';
+import { grantRole, RETIRED_ROLES, ROLE_CATEGORY } from '../roles/roleAssignments.js';
 
 /** USERS ---------------------------------------------------------------------- */
 
@@ -198,7 +198,8 @@ export async function updateUser(tenantId, id, payload, { actorUserId = null } =
     if (known.length !== new Set(payload.roles).size) throw badRequest('One or more roles are unknown.');
     const current = user.userRoles.map((link) => link.role.key);
     for (const roleKey of payload.roles.filter((r) => !current.includes(r))) await assertRoleAssignable(tenantId, user, roleKey);
-    await assignRoles(tenantId, id, { add: payload.roles.filter((r) => !current.includes(r)), remove: current.filter((r) => !payload.roles.includes(r)), actorUserId });
+    // A retired role the person still holds is not part of the editable list: saving the list never removes it.
+    await assignRoles(tenantId, id, { add: payload.roles.filter((r) => !current.includes(r)), remove: current.filter((r) => !payload.roles.includes(r) && !RETIRED_ROLES.includes(r)), actorUserId });
   }
 
   // Moving a student between tiers is the admin action that changes which widgets that
@@ -223,13 +224,15 @@ export async function listRoles(tenantId) {
     orderBy: { key: 'asc' },
     include: { _count: { select: { userRoles: { where: { user: { tenantId } } } } } },
   });
-  return roles.map((role) => ({
+  // A retired role is listed only while someone still holds it (so it can be reviewed and removed).
+  return roles.filter((role) => !RETIRED_ROLES.includes(role.key) || role._count.userRoles > 0).map((role) => ({
     id: role.id,
     key: role.key,
     name: role.name,
     description: role.description,
     category: ROLE_CATEGORY[role.key] ?? 'COMMUNITY',
     userCount: role._count.userRoles,
+    retired: RETIRED_ROLES.includes(role.key),
   }));
 }
 

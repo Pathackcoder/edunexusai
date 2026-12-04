@@ -199,7 +199,7 @@ export function HealthTab({ filters, refreshKey, onChanged }) {
               </Panel>
             </Grid2>
 
-            <Grid2 align="start">
+            <Grid2>
               <Panel title="Daily summaries" subtitle="Last 14 days" info="Each day is summarised from the recorded activity. In progress: the day can still change. Final: the day is closed. A failed day is rebuilt automatically; rebuilding always gives the same result.">
                 <RankTable
                   ariaLabel="Daily summaries"

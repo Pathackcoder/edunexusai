@@ -61,6 +61,18 @@ export function formatRange(from, to) {
   return from.slice(0, 4) === to.slice(0, 4) ? `${formatDay(from)} – ${formatDay(to, { year: true })}` : `${formatDay(from, { year: true })} – ${formatDay(to, { year: true })}`;
 }
 
+const PRESET_DAYS = { '7d': 7, '30d': 30, '90d': 90 };
+
+/**
+ * The reporting period chosen in the page's global filter, as a phrase for headings: "in 7 days", "in 30 days",
+ * "in 90 days", or "in Nov 1 – Nov 20, 2026" for a custom range. An incomplete custom range falls back to 30 days,
+ * exactly as the report request does (reportParams), so the heading always names the figures shown.
+ */
+export function periodLabel({ range, from, to } = {}) {
+  if (range === 'custom' && from && to && from <= to) return `in ${formatRange(from, to)}`;
+  return `in ${PRESET_DAYS[range] ?? PRESET_DAYS['30d']} days`;
+}
+
 /** 0–23 → "12 am", "9 am", "3 pm". */
 export function formatHour(hour) {
   const h = hour % 12 || 12;

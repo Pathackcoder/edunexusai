@@ -25,7 +25,7 @@ import TableHead from '@mui/material/TableHead';
 import TableBody from '@mui/material/TableBody';
 import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
+import { ResponsiveTableContainer } from '../../components/common/ResponsiveTable';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
 import ArrowDownwardRoundedIcon from '@mui/icons-material/ArrowDownwardRounded';
@@ -90,7 +90,7 @@ export function StudioForms() {
       {failure && <Alert severity="error">{failure.message}</Alert>}
       <DataState loading={loading} error={error} onRetry={refetch} isEmpty={!data?.length} emptyTitle="No forms yet" emptyMessage="Create a form to collect requests from students, faculty or staff.">
         {() => (
-          <TableContainer component={Card}>
+          <ResponsiveTableContainer component={Card}>
             <Table size="small" aria-label="Forms">
               <TableHead><TableRow><TableCell>Form</TableCell><TableCell>Status</TableCell><TableCell>Who can submit</TableCell><TableCell>Notifications</TableCell><TableCell align="right" /></TableRow></TableHead>
               <TableBody>
@@ -108,7 +108,7 @@ export function StudioForms() {
                 ))}
               </TableBody>
             </Table>
-          </TableContainer>
+          </ResponsiveTableContainer>
         )}
       </DataState>
     </Stack>

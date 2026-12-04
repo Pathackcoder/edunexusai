@@ -53,6 +53,7 @@ async function tierEntitlements(tenantId, tierId) {
     widgetDetails: tier.entitlements.map((entitlement) => ({
       key: entitlement.widget.key,
       label: entitlement.widget.label,
+      description: entitlement.widget.description,
       category: entitlement.widget.category,
       route: entitlement.widget.route,
       sortOrder: entitlement.sortOrder,

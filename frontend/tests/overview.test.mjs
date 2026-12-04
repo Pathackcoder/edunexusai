@@ -77,7 +77,7 @@ describe('Overview data', () => {
   it('the Overview requests a context’s data only when the account has that context', () => {
     const src = readFileSync(new URL('../src/pages/dashboard/OverviewDashboard.jsx', import.meta.url), 'utf8');
     assert.match(src, /useApiQuery\(\(\) => sisApi\.myOverview\(\), \[\], \{ enabled: isStudent \}\)/);
-    assert.match(src, /useApiQuery\(\(\) => lmsApi\.myMoodleAssignments\(\), \[\], \{ enabled: isStudent \}\)/);
+    assert.match(src, /useMoodleAssignments\(\{ enabled: isStudent \}\)/);
     assert.match(src, /useApiQuery\(\(\) => sisApi\.facultyTeaching\(\), \[\], \{ enabled: isFaculty \}\)/);
     assert.match(src, /useApiQuery\(\(\) => facultyMoodleApi\.courses\(\), \[\], \{ enabled: isFaculty \}\)/);
   });

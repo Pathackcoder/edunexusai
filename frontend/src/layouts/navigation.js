@@ -13,6 +13,7 @@ import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined';
 import WorkOutlineRoundedIcon from '@mui/icons-material/WorkOutlineRounded';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import { ANALYTICS_BASE, ANALYTICS_SECTIONS } from '../pages/admin/analytics/sections.js';
+import { placeCmsPages, reconcileCmsPages } from './cmsNav.js';
 
 /**
  * Navigation is assembled from the signed-in persona and that persona's entitlements.
@@ -23,7 +24,13 @@ import { ANALYTICS_BASE, ANALYTICS_SECTIONS } from '../pages/admin/analytics/sec
  * The section lists, paths, labels and entitlement checks are unchanged from the
  * original Sidebar; only the icons moved to MUI and the structure moved to this module.
  */
-export const buildNavSections = ({ isAdmin, isFaculty, can, unreadCount, cmsPages = [] }) => {
+const CMS_SECTION = { id: 'cms-pages', label: 'Campus pages', pathPrefix: '/pages', icon: ArticleOutlinedIcon };
+
+/**
+ * `placeInto`: the section ids a Studio page may be placed in for this build (null = any section of this portal);
+ * a page whose chosen section is not offered here is listed under Campus pages instead.
+ */
+export const buildNavSections = ({ isAdmin, isFaculty, can, unreadCount, cmsPages = [], placeInto = null }) => {
   const studentSections = [
     {
       id: 'dashboard',
@@ -212,13 +219,13 @@ export const buildNavSections = ({ isAdmin, isFaculty, can, unreadCount, cmsPage
 
   const personaSections = isAdmin ? adminSections : isFaculty ? facultySections : studentSections;
 
-  // Published Studio pages marked "show in navigation" for this user's audience (server-filtered).
-  const pageSection = cmsPages.length
-    ? [{ id: 'cms-pages', label: 'Campus pages', pathPrefix: '/pages', icon: ArticleOutlinedIcon, children: cmsPages.map((p) => ({ label: p.navLabel || p.title, path: `/pages/${p.slug}` })) }]
-    : [];
+  // Published Studio pages marked "show in navigation" for this user's audience (server-filtered, in Studio order).
+  // Each joins the section chosen for this portal in Studio, as one more link in that existing section (never a new
+  // section); by default, or when that section is not shown to this person, it is listed under Campus pages.
+  const { sections, pageSection } = placeCmsPages(personaSections, cmsPages, { portal: isAdmin ? 'admin' : isFaculty ? 'faculty' : 'student', placeInto, campusSection: CMS_SECTION });
 
   return [
-    ...personaSections,
+    ...sections,
     ...pageSection,
     {
       id: 'help',
@@ -269,7 +276,8 @@ export const buildNavGroups = ({ isAdmin, isFaculty, can, canIn, contexts = [], 
   const multi = contexts.length + workspaces.length > 1;
   // A staff member or alumnus with no other role: their dashboard, campus, profile and help.
   if (!multi && (contexts[0] === 'staff' || contexts[0] === 'alumni')) {
-    const general = buildNavSections({ isAdmin: false, isFaculty: true, can: () => false, unreadCount, cmsPages });
+    // Staff and alumni see the faculty Campus and Profile sections only, so pages can be placed only there.
+    const general = buildNavSections({ isAdmin: false, isFaculty: true, can: () => false, unreadCount, cmsPages, placeInto: ['faculty-campus', 'faculty-profile'] });
     const student = buildNavSections({ isAdmin: false, isFaculty: false, can: () => false, unreadCount, cmsPages });
     const pickFrom = (sections, ids) => ids.map((id) => sections.find((s) => s.id === id)).filter(Boolean);
     return {
@@ -307,5 +315,5 @@ export const buildNavGroups = ({ isAdmin, isFaculty, can, canIn, contexts = [], 
   const communityHelp = contexts.length > 0;
   const support = pick(communityHelp ? student : admin, ['help']);
   const notifications = (workspaces.includes('admin') ? admin : student).find((s) => s.id === 'notifications');
-  return { groups, support: [...support, notifications].filter(Boolean) };
+  return { groups: reconcileCmsPages(groups, cmsPages, CMS_SECTION), support: [...support, notifications].filter(Boolean) };
 };

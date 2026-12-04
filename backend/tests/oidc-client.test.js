@@ -74,6 +74,16 @@ describe('callback validation', () => {
     }
   });
 
+  it('a provider whose clock is far behind (Docker VM drift) is rejected, and the log reason names the expired token', async () => {
+    // As seen locally on 2026-11-17: Keycloak 43 minutes behind the host, 5-minute ID tokens arrive already expired.
+    const skewed = Math.floor(Date.now() / 1000) - 2597;
+    const { url, transaction } = await start();
+    const error = await completeLogin(provider, { callbackUrl: idp.issueCode(url, { claims: { sub: 'x' }, override: { iat: skewed, exp: skewed + 300 } }), transaction, ...opts() }).catch((caught) => caught);
+    assert.equal(error.code, 'TOKEN_REJECTED');
+    assert.match(error.reason, /TIMESTAMP|exp/i, error.reason);
+    assert.doesNotMatch(error.reason, /eyJ/, 'no token content in the reason');
+  });
+
   it('rejects a code redeemed with the wrong PKCE verifier, and a code used twice', async () => {
     const { url, transaction } = await start();
     const callbackUrl = idp.issueCode(url, { claims: { sub: 'x' } });

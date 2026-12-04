@@ -120,7 +120,8 @@ export const Sidebar = ({ collapsed = false, onToggle, onCloseMobile, isMobile =
     return initial;
   });
 
-  // Keep expanded state in sync with URL changes
+  // Keep expanded state in sync with URL changes, and once the Studio pages arrive (they load after the first render
+  // and may sit inside any section).
   useEffect(() => {
     navSections.forEach((sec) => {
       if (sec.children && groupOwnsPath(sec, location.pathname)) {
@@ -128,7 +129,7 @@ export const Sidebar = ({ collapsed = false, onToggle, onCloseMobile, isMobile =
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname]);
+  }, [location.pathname, cmsPages]);
 
   const toggleSection = (sectionId, e) => {
     e.preventDefault();

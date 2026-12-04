@@ -11,7 +11,7 @@ import TableHead from '@mui/material/TableHead';
 import TableBody from '@mui/material/TableBody';
 import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
+import { ResponsiveTableContainer } from '../common/ResponsiveTable';
 import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined';
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
@@ -39,6 +39,7 @@ import { Badge } from '../common/Badge';
 import { WidgetCard } from '../common/WidgetCard';
 import { WidgetSlotContext } from '../common/widgetSlot';
 import { HeroBanner, HeroStats } from '../dashboard/HeroBanner';
+import { phoneWrapTabsSx } from '../common/phoneLayout';
 
 /**
  * The Admin dashboard's sections, shared by the live dashboard (AdminDashboardPage) and the
@@ -81,6 +82,7 @@ export function useAdminDashboardModel() {
   const setOperationsTab = (value) => {
     const next = new URLSearchParams(params);
     next.set('ops', value);
+    if (value !== 'support') next.delete('ticket'); // an open help desk ticket belongs to the Support tab
     setParams(next, { replace: true });
   };
   const [auditKey, setAuditKey] = useState(0);
@@ -201,7 +203,7 @@ export function AdminDashboardSection({ sectionKey, presentation = null }) {
             headerAction={linkAction('/admin/integrations', 'Manage integrations')}
             disablePadding
           >
-            <TableContainer sx={{ borderTop: 1, borderColor: 'divider', borderRadius: 0 }}>
+            <ResponsiveTableContainer layout="tiles" sx={{ borderTop: 1, borderColor: 'divider', borderRadius: 0 }}>
               <Table sx={{ minWidth: 720 }}>
                 <TableHead>
                   <TableRow>
@@ -234,7 +236,7 @@ export function AdminDashboardSection({ sectionKey, presentation = null }) {
                   ))}
                 </TableBody>
               </Table>
-            </TableContainer>
+            </ResponsiveTableContainer>
           </WidgetCard>
         </Presented>
       );
@@ -246,7 +248,7 @@ export function AdminDashboardSection({ sectionKey, presentation = null }) {
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
               {p.subtitle || 'Everything students and faculty send to Administration. Every decision is saved, recorded in the audit trail and sent back to the requester as a notification.'}
             </Typography>
-            <Tabs value={operationsTab} onChange={(_, value) => setOperationsTab(value)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2 }} aria-label="Operations workspace">
+            <Tabs value={operationsTab} onChange={(_, value) => setOperationsTab(value)} variant="scrollable" scrollButtons="auto" sx={[{ mb: 2 }, phoneWrapTabsSx]} aria-label="Operations workspace">
               {OPS_TABS.map((tab) => (
                 <Tab
                   key={tab.id}

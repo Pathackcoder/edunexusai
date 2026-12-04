@@ -26,6 +26,7 @@ import { adminOpsApi } from '../../services/api';
 import { RequestTimeline } from '../workflows/RequestTimeline';
 import { AttachmentList } from '../workflows/AttachmentList';
 import { statusTone, formatDateTime, PRIORITY_TONES } from '../workflows/status';
+import { phoneSegmentedSx } from '../common/phoneLayout';
 
 const prettyKey = (key) => key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 
@@ -96,8 +97,8 @@ export const AdminApprovalsWidget = ({ onChanged }) => {
             ))}
           </Box>
           <Stack direction={{ xs: 'column', lg: 'row' }} spacing={1} alignItems={{ lg: 'center' }} useFlexGap flexWrap="wrap">
-            <FilterChips ariaLabel="Request status" value={status} onChange={setStatus} options={[{ id: 'OPEN', label: 'Open' }, { id: 'APPROVED', label: 'Approved' }, { id: 'REJECTED', label: 'Rejected' }, { id: 'ALL', label: 'All' }]} />
-            <FilterChips ariaLabel="Requester" value={role} onChange={setRole} options={[{ id: 'ALL', label: 'Everyone' }, { id: 'STUDENT', label: 'Students' }, { id: 'FACULTY', label: 'Faculty' }]} />
+            <FilterChips ariaLabel="Request status" sx={phoneSegmentedSx(4)} value={status} onChange={setStatus} options={[{ id: 'OPEN', label: 'Open' }, { id: 'APPROVED', label: 'Approved' }, { id: 'REJECTED', label: 'Rejected' }, { id: 'ALL', label: 'All' }]} />
+            <FilterChips ariaLabel="Requester" sx={phoneSegmentedSx(3)} value={role} onChange={setRole} options={[{ id: 'ALL', label: 'Everyone' }, { id: 'STUDENT', label: 'Students' }, { id: 'FACULTY', label: 'Faculty' }]} />
             <TextField size="small" placeholder="Search reference, title or name" value={search} onChange={(e) => setSearch(e.target.value)} sx={{ minWidth: 240, flex: 1 }} InputProps={{ startAdornment: <InputAdornment position="start"><SearchRoundedIcon fontSize="small" /></InputAdornment> }} />
           </Stack>
           <DataState loading={loading} error={error} onRetry={refetch} minHeight={140} loadingLabel="Loading requests…">

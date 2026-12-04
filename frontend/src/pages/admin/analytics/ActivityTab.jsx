@@ -40,7 +40,7 @@ export function ActivityTab({ filters, refreshKey, goTo }) {
               </Panel>
             </Grid2>
 
-            <Panel title="Activity by role" subtitle="People holding each role who used the portal"
+            <Panel period title="Activity by role" subtitle="People holding each role who used the portal"
               info="A person who holds two roles (for example a lecturer who also studies) appears in both rows, so the rows do not add up to the total of active people. The roles are those held at the time of the activity. Active share compares with the accounts that hold the role today.">
               <RankTable
                 ariaLabel="Activity by role"
@@ -57,24 +57,24 @@ export function ActivityTab({ filters, refreshKey, goTo }) {
               />
             </Panel>
 
-            <Panel title="Where the portal is used" subtitle="Page views by workspace, per day"
+            <Panel period title="Where the portal is used" subtitle="Page views by workspace, per day"
               info="Every page view belongs to exactly one workspace, so these add up: the student pages, the teaching pages, administration, and so on. Shared pages are pages every role uses (campus, profile, help) when opened by someone with more than one role."
               table={<ChartTable columns={[{ key: 'label', label: 'Workspace' }, { key: 'views', label: 'Page views' }, { key: 'share', label: 'Share' }]} rows={data.contexts.totals.map((row) => ({ label: roleLabel(row.context), views: formatNumber(row.views), share: formatPercent(row.share) }))} />}>
               {contextDays.length ? <StackedBars data={contextDays} series={contextSeries} width={1100} height={200} ariaLabel="Page views by workspace per day" /> : <Typography variant="body2" color="text.secondary">No page views recorded in this period.</Typography>}
             </Panel>
 
-            <Grid2 ratio="3fr 2fr" align="start">
-              <Panel title="Peak hours" subtitle="Average people active in each hour of the week"
+            <Grid2 ratio="3fr 2fr">
+              <Panel period centered title="Peak hours" subtitle="Average people active in each hour of the week"
                 info="For each weekday and hour: the number of distinct people active in that hour, averaged over the matching days in the period. Hours are your institution's local hours."
                 table={<ChartTable columns={[{ key: 'day', label: 'Day' }, { key: 'hour', label: 'Hour' }, { key: 'people', label: 'Average people' }]} rows={[...data.heatmap].sort((a, b) => b.value - a.value).slice(0, 24).map((cell) => ({ day: WEEKDAYS_LONG[cell.weekday - 1], hour: formatHour(cell.hour), people: formatNumber(cell.value) }))} />}>
                 <Heatmap cells={data.heatmap} ariaLabel="Average people active by weekday and hour" />
                 {busiest && <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>Busiest: <strong>{WEEKDAYS_LONG[busiest.weekday - 1]} around {formatHour(busiest.hour)}</strong>, with {formatNumber(busiest.value)} people on average.</Typography>}
               </Panel>
               <Stack spacing={2}>
-                <Panel title="Busiest weekdays" subtitle="Average daily active people" info="Daily active people averaged by weekday over the period.">
+                <Panel period title="Busiest weekdays" subtitle="Average daily active people" info="Daily active people averaged by weekday over the period.">
                   <BarChart data={weekdayRows} format={formatNumber} ariaLabel="Average daily active people by weekday" />
                 </Panel>
-                <Panel title="How people sign in" info="Sign-ins recorded when a session is issued. Refreshing an existing session is not a sign-in.">
+                <Panel period title="How people sign in" info="Sign-ins recorded when a session is issued. Refreshing an existing session is not a sign-in.">
                   {totalSignIns === 0 ? <Typography variant="body2" color="text.secondary">No sign-ins recorded in this period.</Typography> : (
                     <RankTable ariaLabel="Sign-ins by method" rows={data.signIns.map((row) => ({ ...row, key: row.method, label: SIGN_IN_LABELS[row.method] }))}
                       columns={[{ key: 'label', label: 'Method', primary: true, sortable: false }, { key: 'signIns', label: 'Sign-ins', align: 'right', format: formatNumber, bar: true, sortable: false }]} />

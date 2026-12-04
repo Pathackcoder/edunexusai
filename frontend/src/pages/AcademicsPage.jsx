@@ -21,6 +21,7 @@ import { WidgetCard } from '../components/common/WidgetCard';
 import { PageHeader } from '../components/common/PageHeader';
 import { StatCard } from '../components/common/StatCard';
 import { useApiQuery } from '../hooks/useApiQuery';
+import { useMoodleAssignments } from '../hooks/useMoodleAssignments';
 import { academicApi, lmsApi, sisApi } from '../services/api';
 import { SisNotice } from '../components/sis/SisNotice';
 import { todaysClasses as sisTodaysClasses, toCalendarEvents, pretty } from '../components/sis/sisData';
@@ -92,7 +93,7 @@ export const AcademicsPage = () => {
   const todayClasses = sisTodaysClasses(sisSchedule?.items ?? [], new Date(), sis.data?.timezone ?? undefined);
   // Courses and coursework are Moodle's: read live, never from local records.
   const moodleCourses = useApiQuery(() => lmsApi.myMoodleCourses());
-  const moodleWork = useApiQuery(() => lmsApi.myMoodleAssignments());
+  const moodleWork = useMoodleAssignments();
   const moodleCourseCount = moodleCourses.data?.status === 'CONNECTED' ? moodleCourses.data.courses.length : null;
   const initialAnnouncementsData = data?.announcements ?? [];
   const academicCalendarEvents = data?.calendar ?? [];

@@ -95,7 +95,7 @@ export function IntegrationsTab({ filters, refreshKey }) {
                 table={<ChartTable columns={[{ key: 'tip', label: 'Day' }, { key: 'succeeded', label: 'Succeeded' }, { key: 'partial', label: 'Partly completed' }, { key: 'failed', label: 'Failed' }]} rows={daily.filter((row) => row.succeeded + row.failed + row.partial > 0)} />}>
                 {anyRuns ? <StackedBars data={daily} series={series} height={200} ariaLabel="Synchronisation outcomes per day" /> : <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>No synchronisation was attempted in this period.</Typography>}
               </Panel>
-              <Panel title="University sign-in" info="From the audit trail: sign-ins completed through your institution's sign-in provider, and attempts the portal refused (for example no matching record, or an unverified email). Not a probe of the provider itself.">
+              <Panel period title="University sign-in" info="From the audit trail: sign-ins completed through your institution's sign-in provider, and attempts the portal refused (for example no matching record, or an unverified email). Not a probe of the provider itself.">
                 {signIn.providers.length === 0 ? <Typography variant="body2" color="text.secondary">No university sign-in provider is configured.</Typography> : (
                   <Stack spacing={2}>
                     <Stack spacing={0.75}>

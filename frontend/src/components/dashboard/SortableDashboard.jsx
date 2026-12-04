@@ -25,6 +25,10 @@ import { useReadOnly } from '../../viewAs/ReadOnly';
  *
  * items: [{ key, span: { md, lg, xl? }, size?: 'compact' | 'standard' | 'large', node }]
  *
+ * `disabled` turns rearranging off (a clean, read-only grid). `editing` marks an explicit customization mode: grips
+ * stay visible and each card gets a subtle outline; `renderItemActions(key, item)` adds per-card controls (e.g.
+ * remove). Animations follow the user's reduced-motion preference.
+ *
  * Sized widgets get a fixed outer height from tablet up (WIDGET_HEIGHTS) so comparable
  * cards line up; the card's own layout distributes that space. Phones keep natural
  * heights. Items without a size keep their measured natural height.
@@ -32,6 +36,7 @@ import { useReadOnly } from '../../viewAs/ReadOnly';
 
 const INTERACTIVE = 'button, a, input, textarea, select, label, [role="button"], [role="link"], [role="tab"], [role="checkbox"], [contenteditable="true"], .MuiChip-clickable, [data-no-drag]';
 const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+const prefersReducedMotion = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 const THRESHOLD = 6;
 // Masonry track: cards keep their natural height and span as many 4px rows as they need,
 // so a short card is never stretched to match a tall neighbour.
@@ -98,11 +103,32 @@ export function useDashboardLayout(dashboardKey, serverOrder, availableKeys) {
   const availableSig = availableKeys.join('|');
   const order = useMemo(() => mergeOrder(saved, availableKeys), [saved, availableSig]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /**
+   * Save a new order. With `hidden` (the student's customization), the hidden widgets are saved too and the save is
+   * all-or-nothing: if the server refuses it (e.g. a widget that is no longer entitled) the previous order is put back
+   * and the error is thrown to the caller, never kept as a device-only copy.
+   */
   const persist = useCallback(
-    async (next) => {
+    async (next, { hidden } = {}) => {
       // Keep keys for widgets that are currently hidden so they return to their place.
       const full = [...next, ...saved.filter((key) => !next.includes(key))];
+      const previousSaved = saved;
       setSaved(full);
+      if (hidden !== undefined) {
+        try {
+          await dashboardApi.saveLayout(dashboardKey, full, hidden);
+        } catch (error) {
+          setSaved(previousSaved);
+          throw error;
+        }
+        try {
+          localStorage.setItem(storageKey(dashboardKey), JSON.stringify(full));
+        } catch {
+          /* ignore */
+        }
+        trackFeature('dashboard.customized');
+        return true;
+      }
       try {
         localStorage.setItem(storageKey(dashboardKey), JSON.stringify(full));
       } catch {
@@ -119,13 +145,16 @@ export function useDashboardLayout(dashboardKey, serverOrder, availableKeys) {
     [dashboardKey, saved],
   );
 
-  const reset = useCallback(async () => {
+  // `throwOnError` (an explicit "Reset dashboard"): a failed reset is reported and the current order kept.
+  const reset = useCallback(async ({ throwOnError = false } = {}) => {
+    if (throwOnError) await dashboardApi.resetLayout(dashboardKey);
     setSaved([]);
     try {
       localStorage.removeItem(storageKey(dashboardKey));
     } catch {
       /* ignore */
     }
+    if (throwOnError) return;
     try {
       await dashboardApi.resetLayout(dashboardKey);
     } catch {
@@ -183,7 +212,7 @@ export function packLayout(keys, { widthOf, heightOf, columns = 12, lookAhead = 
   return placement;
 }
 
-export function SortableDashboard({ items, order, onOrderChange, ariaLabel = 'Dashboard widgets', disabled: disabledProp = false }) {
+export function SortableDashboard({ items, order, onOrderChange, ariaLabel = 'Dashboard widgets', disabled: disabledProp = false, editing = false, renderItemActions }) {
   // A read-only View-As tab shows the person's own layout but cannot rearrange (and so save) it.
   const readOnly = useReadOnly();
   const disabled = disabledProp || readOnly;
@@ -202,7 +231,8 @@ export function SortableDashboard({ items, order, onOrderChange, ariaLabel = 'Da
   const drag = useRef(null);
   const orderRef = useRef(order);
 
-  useEffect(() => {
+  // Before paint, so switching order (e.g. leaving customization) never shows a frame of the old one.
+  useLayoutEffect(() => {
     if (!drag.current?.started) {
       setLocalOrder(order);
       orderRef.current = order;
@@ -286,6 +316,10 @@ export function SortableDashboard({ items, order, onOrderChange, ariaLabel = 'Da
     const before = previous.current;
     if (!before) return;
     previous.current = null;
+    if (prefersReducedMotion()) {
+      applyDragTransform();
+      return;
+    }
     visible.forEach((key) => {
       if (drag.current?.started && key === drag.current.key) return;
       const old = before.get(key);
@@ -402,7 +436,7 @@ export function SortableDashboard({ items, order, onOrderChange, ariaLabel = 'Da
 
     const mover = movers.current.get(state.key);
     if (mover) {
-      mover.style.transition = `transform 320ms ${EASE}, box-shadow 320ms ease`;
+      mover.style.transition = prefersReducedMotion() ? 'none' : `transform 320ms ${EASE}, box-shadow 320ms ease`;
       mover.style.transform = '';
     }
     setDraggingKey(null);
@@ -557,6 +591,8 @@ export function SortableDashboard({ items, order, onOrderChange, ariaLabel = 'Da
                   transform: 'none',
                 },
                 '&:hover .drag-grip, &:focus-within .drag-grip, &.is-dragging .drag-grip': { opacity: 1 },
+                ...(editing ? { outline: `2px dashed ${alpha(theme.palette.primary.main, 0.28)}`, outlineOffset: 3, borderRadius: 4 } : {}),
+                '@media (prefers-reduced-motion: reduce)': { '& > .MuiCard-root': { transition: 'none' } },
               })}
             >
               {/* Usage analytics for this widget (catalogue keys only; renders nothing visible). */}
@@ -581,7 +617,7 @@ export function SortableDashboard({ items, order, onOrderChange, ariaLabel = 'Da
                     height: 15,
                     borderRadius: '0 0 8px 8px',
                     borderTop: 0,
-                    opacity: { xs: 0.7, md: 0 },
+                    opacity: editing ? 1 : { xs: 0.7, md: 0 },
                     color: 'text.secondary',
                     bgcolor: alpha(theme.palette.background.paper, 0.9),
                     border: `1px solid ${theme.palette.divider}`,
@@ -596,6 +632,7 @@ export function SortableDashboard({ items, order, onOrderChange, ariaLabel = 'Da
                 </IconButton>
               </Tooltip>
               )}
+              {renderItemActions?.(key, item)}
             </Box>
           </Box>
         );

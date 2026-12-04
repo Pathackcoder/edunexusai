@@ -1,5 +1,6 @@
 import { prisma } from '../../db/prisma.js';
 import { recordAudit } from '../audit/auditService.js';
+import { badRequest } from '../../utils/errors.js';
 
 /**
  * Role assignments and their provenance.
@@ -18,6 +19,13 @@ import { recordAudit } from '../audit/auditService.js';
 
 export const COMMUNITY_ROLES = ['STUDENT', 'FACULTY', 'STAFF', 'ALUMNI'];
 export const ADMINISTRATIVE_ROLES = ['ADMIN'];
+/**
+ * Roles the portal no longer offers (the institution does not support alumni accounts). They are never granted
+ * anew, from any source; a person who already holds one keeps it (and its records) until an administrator removes
+ * it. The role key stays in the database so history is never rewritten.
+ */
+export const RETIRED_ROLES = ['ALUMNI'];
+export const ASSIGNABLE_ROLES = [...COMMUNITY_ROLES, ...ADMINISTRATIVE_ROLES].filter((role) => !RETIRED_ROLES.includes(role));
 export const ROLE_CATEGORY = Object.fromEntries([...COMMUNITY_ROLES.map((r) => [r, 'COMMUNITY']), ...ADMINISTRATIVE_ROLES.map((r) => [r, 'ADMINISTRATIVE'])]);
 export const SOURCES = ['EXISTING', 'MANUAL', 'SIS', 'IDP'];
 
@@ -34,6 +42,7 @@ export async function grantRole(client, { tenantId, userId, roleKey, source, pro
   const role = await client.role.findUnique({ where: { key: roleKey } });
   if (!role) throw new Error(`Role ${roleKey} does not exist (database migration missing?)`);
   const held = await client.userRole.findUnique({ where: { userId_roleId: { userId, roleId: role.id } } });
+  if (!held && RETIRED_ROLES.includes(roleKey)) throw badRequest(`The ${role.name ?? roleKey} role is no longer offered and cannot be assigned.`, { role: roleKey });
   if (!held) await client.userRole.create({ data: { userId, roleId: role.id } });
   const sourceKey = sourceKeyOf(source, providerId);
   await client.roleAssignmentSource.upsert({

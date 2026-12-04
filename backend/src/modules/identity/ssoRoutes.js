@@ -117,7 +117,7 @@ ssoRoutes.get(
     } catch (error) {
       if (error instanceof SsoRefusal) return failTo(res, error.reason);
       if (error instanceof OidcError) {
-        logger.warn('Institutional sign-in rejected', { provider: provider.key, code: error.code });
+        logger.warn('Institutional sign-in rejected', { provider: provider.key, code: error.code, ...(error.reason ? { reason: error.reason } : {}) });
         return failTo(res, 'VERIFICATION_FAILED');
       }
       logger.error('Institutional sign-in failed', { provider: provider.key, error: error.message });

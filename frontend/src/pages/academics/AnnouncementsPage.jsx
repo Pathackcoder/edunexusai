@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import DoneAllRoundedIcon from '@mui/icons-material/DoneAllRounded';
@@ -16,6 +17,15 @@ export const AnnouncementsPage = () => {
   const announcements = data ?? [];
   const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
   const { showToast } = useToast();
+  // ?announcement=<id> (e.g. from the global search) opens that announcement once the list has loaded.
+  const [params, setParams] = useSearchParams();
+  const linkedId = params.get('announcement');
+  useEffect(() => {
+    if (!linkedId || !data) return;
+    const found = data.find((a) => String(a.id) === linkedId);
+    if (found) setSelectedAnnouncement(found);
+    setParams((current) => { const next = new URLSearchParams(current); next.delete('announcement'); return next; }, { replace: true });
+  }, [linkedId, data, setParams]);
 
   // Read state is a per-user database row, not browser state, so it follows the student
   // to another device. CampusCore and Moodle announcements have none; they change in this view only.

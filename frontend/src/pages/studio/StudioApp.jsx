@@ -77,8 +77,8 @@ function StudioSettings() {
         {() => (
           <Card sx={{ p: 2.5 }}>
             <Stack spacing={1.5}>
-              <Stack direction="row" spacing={1} alignItems="center"><Typography sx={{ minWidth: 220 }}>CMS connection</Typography><Chip size="small" color={d.available ? 'success' : 'error'} label={d.available ? 'Connected' : 'Unavailable'} /></Stack>
-              <Stack direction="row" spacing={1} alignItems="center"><Typography sx={{ minWidth: 220 }}>Published dashboard layouts</Typography><Chip size="small" color={d.layoutsEnabled ? 'success' : 'default'} label={d.layoutsEnabled ? 'Applied to live dashboards' : 'Not applied (CMS_LAYOUTS_ENABLED is off)'} /></Stack>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0.5, sm: 1 }} alignItems={{ xs: 'flex-start', sm: 'center' }}><Typography sx={{ minWidth: { xs: 0, sm: 220 } }}>CMS connection</Typography><Chip size="small" color={d.available ? 'success' : 'error'} label={d.available ? 'Connected' : 'Unavailable'} /></Stack>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0.5, sm: 1 }} alignItems={{ xs: 'flex-start', sm: 'center' }}><Typography sx={{ minWidth: { xs: 0, sm: 220 } }}>Published dashboard layouts</Typography><Chip size="small" color={d.layoutsEnabled ? 'success' : 'default'} label={d.layoutsEnabled ? 'Applied to live dashboards' : 'Not applied (CMS_LAYOUTS_ENABLED is off)'} /></Stack>
               <Typography variant="body2" color="text.secondary">
                 Pages, news and help articles go live as soon as they are published. Dashboard layouts are applied only when the server setting CMS_LAYOUTS_ENABLED is on; with it off, or with no published layout, every dashboard uses its built-in layout.
               </Typography>

@@ -54,7 +54,7 @@ points: `service_requests` (+ `service_request_events`), `support_tickets`, `por
 | Users, roles, tiers, widget catalogue & entitlements, students, faculty, courses, enrollments, grades, transcripts, finance, aid, library, directory, notifications, FAQs, preferences, profile petitions | Persistent domain data | PostgreSQL (already, seeded from `prisma/seed-data/*.json` snapshots of the original frontend data) |
 | Approvals queue, help-desk tickets, forms & surveys, resources, broadcasts, admin activity — previously **hard-coded arrays in the admin React components, kept in session memory** | Persistent workflow data | PostgreSQL: `service_requests`, `support_tickets`, `portal_forms`, `form_submissions`, `portal_resources`, `communication_broadcasts`, `audit_logs`. Original values migrated via `prisma/seed-data/operations.json`, now attached to real users |
 | Faculty tasks / follow-ups (session memory) | Persistent | `student_interventions` |
-| Dashboard widget order | Persistent per user | `dashboard_layouts` |
+| Dashboard widget order and the student's hidden widgets (personal presentation only) | Persistent per user | `dashboard_layouts` (`widgetOrder`, `hiddenWidgets`) |
 | Course catalogue, degree requirements, learning paths, student groups, campus buildings/rooms | Institution reference data | PostgreSQL, seeded from `prisma/seed-data/planning.json`, `community.json`, `campus-map.json` |
 | Career-services postings | Mock external integration | `src/integrations/fixtures/career-opportunities.json` → `careerServicesAdapter` → upserted into `career_opportunities` (`sourceSystem = CAREER_SERVICES_MOCK`) |
 | Non-course room reservations | Mock external integration | `src/integrations/fixtures/room-schedule.json` via `roomSchedulingAdapter` (read-through; course meetings come from PostgreSQL) |
@@ -117,6 +117,22 @@ Student and faculty dashboards are drag-and-drop (`frontend/src/components/dashb
 grab a card anywhere that is not a control (or by the grip that appears on hover; arrow keys on the grip also
 reorder), other cards glide out of the way, the card settles on drop, and the order is saved to
 `dashboard_layouts` (`PUT /dashboard/layout/:student|faculty`). "Reset layout" restores the default.
+
+**Student personalization.** On the student dashboard, rearranging happens in an explicit mode: *Customize
+dashboard* (hero) opens editing with a toolbar (Add widgets, Reset to default, Cancel, Save), drag and keyboard
+reordering, a remove control per widget, and the widget library drawer (search, categories, added state). The layers,
+from authoritative to personal:
+
+1. **Entitlements** (admin): student tier × `widget_entitlements` decide which widgets a student MAY have. The
+   library (`GET /dashboard/layout/student` → `widgets`) lists only those; `PUT` refuses any other key (403),
+   duplicates and malformed identifiers (400); the dashboard loads panels only for entitled widgets.
+2. **Institution default**: a published CMS dashboard layout may reorder, retitle, resize or hide widgets by default.
+3. **Personal**: `widgetOrder` and `hiddenWidgets`. Hidden widgets are not loaded. Hiding never changes an
+   entitlement; keys of revoked widgets are kept, so a restored entitlement brings back the student's choice.
+   *Reset to default* (`DELETE`) removes the personal layer. Identity comes from the session only.
+
+A new widget needs its `widget_definitions` row and entitlements, its card in `StudentDashboard.jsx`, and optionally
+a library section in `pages/dashboard/dashboardPersonalization.js` (otherwise it is listed under "More").
 
 ## 6. Demo walkthrough
 

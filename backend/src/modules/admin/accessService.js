@@ -4,7 +4,7 @@ import { sisConfig } from '../../config/env.js';
 import { recordAudit } from '../audit/auditService.js';
 import { resolveRoleContexts } from '../users/roleContexts.js';
 import { resolveContextEntitlements } from '../entitlements/entitlementService.js';
-import { ADMINISTRATIVE_ROLES, COMMUNITY_ROLES, ROLE_CATEGORY, grantRole, removeRole, sourcesByRole, withdrawSource, auditRoleChange } from '../roles/roleAssignments.js';
+import { ADMINISTRATIVE_ROLES, COMMUNITY_ROLES, RETIRED_ROLES, ROLE_CATEGORY, grantRole, removeRole, sourcesByRole, withdrawSource, auditRoleChange } from '../roles/roleAssignments.js';
 
 /**
  * One account's access, as an administrator manages it: community roles (relationships with the
@@ -181,7 +181,7 @@ export async function getAccess(tenantId, userId) {
     };
   };
   const held = [...COMMUNITY_ROLES, ...ADMINISTRATIVE_ROLES].filter((r) => roles.includes(r));
-  const addable = await Promise.all([...COMMUNITY_ROLES, ...ADMINISTRATIVE_ROLES].filter((r) => !roles.includes(r)).map(async (roleKey) => {
+  const addable = await Promise.all([...COMMUNITY_ROLES, ...ADMINISTRATIVE_ROLES].filter((r) => !roles.includes(r) && !RETIRED_ROLES.includes(r)).map(async (roleKey) => {
     try {
       await assertRoleAssignable(tenantId, user, roleKey);
       return { key: roleKey, category: ROLE_CATEGORY[roleKey], how: 'ASSIGN' };

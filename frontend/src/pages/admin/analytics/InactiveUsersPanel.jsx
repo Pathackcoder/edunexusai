@@ -11,7 +11,7 @@ import Skeleton from '@mui/material/Skeleton';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
+import { ResponsiveTableContainer } from '../../../components/common/ResponsiveTable';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TablePagination from '@mui/material/TablePagination';
@@ -23,6 +23,7 @@ import { FilterChips } from '../../../components/common/FilterChips';
 import { Panel } from '../../../components/analytics/parts';
 import { DASH, formatDate, formatNumber } from '../../../components/analytics/format.js';
 import { ROLE_OPTIONS } from './shared';
+import { phoneSegmentedSx } from '../../../components/common/phoneLayout';
 
 const ROLE_NAMES = { STUDENT: 'Student', FACULTY: 'Faculty', STAFF: 'Staff', ALUMNI: 'Alumni', ADMIN: 'Administrator' };
 const VIEWS = [{ id: '5', days: 5 }, { id: '15', days: 15 }, { id: '30', days: 30 }, { id: 'never' }];
@@ -71,6 +72,7 @@ export function InactiveUsersPanel({ timezone, defaultRole = 'STUDENT', refreshK
           value={view}
           onChange={change(setView)}
           options={VIEWS.map((option) => ({ id: option.id, label: option.days ? `${option.days}+ days` : 'Never signed in', count: counts ? counts[option.days ?? 'never'] : undefined }))}
+          sx={phoneSegmentedSx(2)}
         />
         <Stack direction="row" spacing={1.25} useFlexGap flexWrap="wrap" alignItems="center" sx={{ ml: { md: 'auto' } }}>
           <TextField select size="small" label="Role" value={role} onChange={(event) => change(setRole)(event.target.value)} sx={{ width: 150 }} SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}>
@@ -84,12 +86,12 @@ export function InactiveUsersPanel({ timezone, defaultRole = 'STUDENT', refreshK
       </Stack>
 
       {error && !data && <Typography variant="body2" color="error" sx={{ py: 2 }}>The list could not be loaded.</Typography>}
-      <TableContainer sx={{ maxHeight: 440, border: 1, borderColor: 'divider', borderRadius: 2, opacity: loading && data ? 0.6 : 1, transition: 'opacity 160ms ease' }}>
+      <ResponsiveTableContainer layout="tiles" sx={{ maxHeight: 440, border: 1, borderColor: 'divider', borderRadius: 2, opacity: loading && data ? 0.6 : 1, transition: 'opacity 160ms ease' }}>
         <Table size="small" stickyHeader aria-label="Users who haven't logged in" sx={{ '& td, & th': { borderColor: 'divider' } }}>
           <TableHead>
             <TableRow>
-              {[['Name'], ['Email', true], ['ID', true], ['Role'], ['Last sign-in'], ['Days since', false, 'right']].map(([label, secondary, align]) => (
-                <TableCell key={label} align={align} sx={{ fontWeight: 600, fontSize: '0.75rem', color: 'text.secondary', whiteSpace: 'nowrap', bgcolor: 'background.paper', ...(secondary ? { display: { xs: 'none', md: 'table-cell' } } : {}) }}>{label}</TableCell>
+              {[['Name'], ['Email', 'secondary'], ['ID', 'phone'], ['Role'], ['Last sign-in'], ['Days since', false, 'right']].map(([label, secondary, align]) => (
+                <TableCell key={label} align={align} sx={{ fontWeight: 600, fontSize: '0.75rem', color: 'text.secondary', whiteSpace: 'nowrap', bgcolor: 'background.paper', ...(secondary === 'secondary' ? { display: { xs: 'none', md: 'table-cell' } } : {}), ...(secondary === 'phone' ? { display: { xs: 'table-cell', sm: 'none', md: 'table-cell' } } : {}) }}>{label}</TableCell>
               ))}
             </TableRow>
           </TableHead>
@@ -108,7 +110,7 @@ export function InactiveUsersPanel({ timezone, defaultRole = 'STUDENT', refreshK
                   <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'block', md: 'none' }, overflowWrap: 'anywhere' }}>{row.email}</Typography>
                 </TableCell>
                 <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, overflowWrap: 'anywhere' }}>{row.email}</TableCell>
-                <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{row.institutionId ?? DASH}</TableCell>
+                <TableCell sx={{ display: { xs: 'table-cell', sm: 'none', md: 'table-cell' }, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{row.institutionId ?? DASH}</TableCell>
                 <TableCell sx={{ whiteSpace: 'nowrap' }}>{row.roles.map((key) => ROLE_NAMES[key] ?? key).join(', ') || DASH}</TableCell>
                 <TableCell sx={{ whiteSpace: 'nowrap' }}>{row.lastLoginAt ? formatDate(row.lastLoginAt, timezone) : 'Never'}</TableCell>
                 <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{row.daysSinceLogin == null ? DASH : formatNumber(row.daysSinceLogin)}</TableCell>
@@ -123,10 +125,12 @@ export function InactiveUsersPanel({ timezone, defaultRole = 'STUDENT', refreshK
             )}
           </TableBody>
         </Table>
-      </TableContainer>
+      </ResponsiveTableContainer>
       {data && data.total > 0 && (
         <TablePagination component="div" count={data.total} page={Math.min(page, data.pages - 1)} onPageChange={(_, next) => setPage(next)} rowsPerPage={pageSize}
-          onRowsPerPageChange={(event) => { setPageSize(Number(event.target.value)); setPage(0); }} rowsPerPageOptions={[10, 25, 50]} sx={{ '.MuiTablePagination-toolbar': { px: 0 } }} />
+          onRowsPerPageChange={(event) => { setPageSize(Number(event.target.value)); setPage(0); }} rowsPerPageOptions={[10, 25, 50]} sx={(theme) => ({ '.MuiTablePagination-toolbar': { px: 0 },
+            // Phones: the controls wrap onto two lines instead of scrolling sideways.
+            [theme.breakpoints.down('sm')]: { overflow: 'visible', '.MuiTablePagination-toolbar': { flexWrap: 'wrap', justifyContent: 'flex-end', rowGap: 0.5 }, '.MuiTablePagination-spacer': { display: 'none' }, '.MuiTablePagination-input': { mr: 'auto' } } })} />
       )}
     </Panel>
   );

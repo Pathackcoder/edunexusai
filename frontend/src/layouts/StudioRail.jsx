@@ -59,11 +59,11 @@ function RailItem({ item, active, horizontal, onToggle, expanded, buttonRef }) {
         sx={{
           flexDirection: 'column',
           gap: 0.4,
-          width: horizontal ? 76 : '100%',
+          width: horizontal ? { xs: '100%', sm: 76 } : '100%',
           flexShrink: 0,
-          py: 1,
+          py: horizontal ? { xs: 0.75, sm: 1 } : 1,
           px: 0.5,
-          minHeight: 58,
+          minHeight: horizontal ? { xs: 54, sm: 58 } : 58,
           borderRadius: 2,
           color: active ? 'primary.main' : 'text.secondary',
           bgcolor: active ? 'primary.lighter' : 'transparent',
@@ -190,14 +190,15 @@ export function StudioRail({ horizontal = false }) {
     </>
   );
   const exit = (
-    <ButtonBase onClick={leave} aria-label="Exit Studio and return to the portal" sx={{ flexDirection: 'column', gap: 0.4, width: horizontal ? 76 : '100%', flexShrink: 0, py: 1, borderRadius: 2, color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: 'action.hover' } }}>
+    <ButtonBase onClick={leave} aria-label="Exit Studio and return to the portal" sx={{ flexDirection: 'column', gap: 0.4, width: horizontal ? { xs: '100%', sm: 76 } : '100%', flexShrink: 0, py: horizontal ? { xs: 0.75, sm: 1 } : 1, borderRadius: 2, color: 'text.secondary', '&:hover': { color: 'error.main', bgcolor: 'action.hover' } }}>
       <LogoutRoundedIcon fontSize="small" />
       <Typography component="span" sx={{ fontSize: '0.75rem', fontWeight: 600, color: 'inherit' }}>Exit Studio</Typography>
     </ButtonBase>
   );
   if (horizontal) {
     return (
-      <Stack component="nav" aria-label="Studio" direction="row" spacing={0.5} sx={{ overflowX: 'auto', px: 1, py: 0.5, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
+      // Phones: every tool in a 5-column grid (no sideways scrolling); tablets keep the single scrolling row.
+      <Stack component="nav" aria-label="Studio" direction="row" spacing={0.5} useFlexGap sx={{ display: { xs: 'grid', sm: 'flex' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', overflowX: { xs: 'visible', sm: 'auto' }, px: 1, py: 0.5, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
         {ITEMS.map(railItem)}
         {exit}
         {overlays}

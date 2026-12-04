@@ -123,7 +123,7 @@ export const AdminCommunicationAnalyticsWidget = () => {
                 </Box>
 
                 <Stack direction="row" alignItems="center" spacing={2.5}>
-                  <Box sx={{ textAlign: 'right' }}>
+                  <Box sx={{ textAlign: { xs: 'left', sm: 'right' } }}>
                     <Typography variant="caption" color="text.secondary" display="block">
                       Delivered
                     </Typography>
@@ -131,7 +131,7 @@ export const AdminCommunicationAnalyticsWidget = () => {
                       {camp.delivered}
                     </Typography>
                   </Box>
-                  <Box sx={{ textAlign: 'right' }}>
+                  <Box sx={{ textAlign: { xs: 'left', sm: 'right' } }}>
                     <Typography variant="caption" color="text.secondary" display="block">
                       Read Rate
                     </Typography>

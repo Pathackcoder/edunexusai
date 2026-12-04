@@ -145,7 +145,7 @@ export function GuestShell({ institution, pages = [], children }) {
           </Box>
           <Box>
             <Typography variant="overline" color="text.secondary">Members</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 260 }}>Students, faculty, staff and alumni use their own portal.</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 260 }}>Students, faculty and staff use their own portal.</Typography>
             <Link component={RouterLink} to="/login" underline="hover" variant="body2" sx={{ fontWeight: 600 }}>Sign in</Link>
           </Box>
         </Stack>

@@ -395,6 +395,8 @@ describe('aggregation and reports', () => {
   it('counts each person once overall, and under every role they hold', async () => {
     const overview = (await api('/admin/analytics/overview?range=7d', { token: adminToken })).body.data;
     assert.equal(overview.kpis.activeUsers.value, 7);
+    // Total distinct users: the same seven people, each counted once.
+    assert.equal(overview.kpis.distinctUsers.value, 7);
     assert.equal(overview.kpis.visits.value, 7);
     // The Overview no longer carries DAU/WAU/MAU, page-view or unique-visitor cards.
     for (const removed of ['averageDailyUsers', 'weeklyActiveUsers', 'monthlyActiveUsers', 'pageViews', 'pageVisitors']) assert.ok(!(removed in overview.kpis), removed);
@@ -409,6 +411,9 @@ describe('aggregation and reports', () => {
     assert.equal(faculty.pageViews, 2);
     const filtered = (await api('/admin/analytics/overview?range=7d&role=STUDENT', { token: adminToken })).body.data;
     assert.equal(filtered.kpis.activeUsers.value, 7);
+    assert.equal(filtered.kpis.distinctUsers.value, 7, 'the role filter applies');
+    const faculty7 = (await api('/admin/analytics/overview?range=7d&role=FACULTY', { token: adminToken })).body.data;
+    assert.equal(faculty7.kpis.distinctUsers.value, 1);
   });
 
   it('averages daily active users over measured days only (People & activity)', async () => {
@@ -472,6 +477,7 @@ describe('aggregation and reports', () => {
 
     const mobile = (await api('/admin/analytics/overview?range=7d&device=MOBILE', { token: adminToken })).body.data;
     assert.equal(mobile.kpis.activeUsers.value, 1);
+    assert.equal(mobile.kpis.distinctUsers.value, 1, 'the device filter applies');
     assert.equal((await api('/admin/analytics/pages?range=7d&device=MOBILE', { token: adminToken })).body.data.totalViews, 3);
     const { distribution, byRole } = (await api('/admin/analytics/devices?range=7d', { token: adminToken })).body.data;
     const phone = distribution.find((row) => row.device === 'MOBILE');

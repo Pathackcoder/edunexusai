@@ -7,10 +7,11 @@ import { useApiQuery } from '../../../hooks/useApiQuery';
 import { analyticsApi } from '../../../services/api';
 import { ErrorPanel } from '../../../components/common/DataState';
 import { DEVICE_LABELS, ROLE_LABELS } from '../../../../../shared/analyticsCatalog.js';
-import { formatDay, formatDayLong } from '../../../components/analytics/format.js';
+import { formatDay, formatDayLong, periodLabel } from '../../../components/analytics/format.js';
+import { PeriodContext } from '../../../components/analytics/parts';
 
 export { DEVICE_LABELS, ROLE_LABELS };
-export const ROLE_OPTIONS = ['STUDENT', 'FACULTY', 'STAFF', 'ALUMNI', 'ADMIN'];
+export const ROLE_OPTIONS = ['STUDENT', 'FACULTY', 'STAFF', 'ADMIN'];
 export const DEVICE_OPTIONS = ['DESKTOP', 'MOBILE', 'TABLET'];
 
 /** Query parameters for a report from the page's filters (a preset, or explicit dates for a custom range). */
@@ -26,10 +27,18 @@ export const reportParams = (filters, supports = { role: true, device: true }) =
  */
 export const SourcesContext = createContext(() => {});
 
-/** Load one report section; reloads when the filters or the page's refresh counter change. */
+/**
+ * Load one report section; reloads when the filters or the page's refresh counter change. Each report carries the
+ * period it was requested for (`periodLabel`), so headings always describe the figures on screen, also while the
+ * next period is still loading.
+ */
 export function useReport(section, filters, refreshKey, supports) {
   const params = reportParams(filters, supports);
-  const query = useApiQuery(() => analyticsApi.report(section, params), [section, JSON.stringify(params), refreshKey]);
+  const label = periodLabel(filters);
+  const query = useApiQuery(async () => {
+    const report = await analyticsApi.report(section, params);
+    return report && typeof report === 'object' ? { ...report, periodLabel: label } : report;
+  }, [section, JSON.stringify(params), refreshKey]);
   const publish = useContext(SourcesContext);
   const sources = query.data?.meta?.sources;
   useEffect(() => { if (sources) publish(sources); }, [sources, publish]);
@@ -57,7 +66,9 @@ export function ReportState({ query, children }) {
   return (
     <Box sx={{ opacity: loading ? 0.6 : 1, transition: 'opacity 160ms ease' }} aria-busy={loading}>
       {error && <Alert severity="warning" sx={{ mb: 2 }}>These figures could not be refreshed just now; showing the last ones loaded.</Alert>}
-      {children(data)}
+      {data.periodLabel
+        ? <PeriodContext.Provider value={data.periodLabel}>{children(data)}</PeriodContext.Provider>
+        : children(data)}
     </Box>
   );
 }

@@ -19,8 +19,9 @@ import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import { useAuth } from '../../context/AuthContext';
 import { useApiQuery } from '../../hooks/useApiQuery';
+import { useMoodleAssignments } from '../../hooks/useMoodleAssignments';
 import { sisApi } from '../../services/api/sisApi';
-import { lmsApi, facultyMoodleApi } from '../../services/api/lmsApi';
+import { facultyMoodleApi } from '../../services/api/lmsApi';
 import { workflowApi } from '../../services/api/workflowApi';
 import { DashboardGrid, GridItem } from '../../components/common/DashboardGrid';
 import { WidgetCard } from '../../components/common/WidgetCard';
@@ -232,7 +233,7 @@ export function OverviewDashboard({ views, onOpen }) {
 
   // Each context reads only its own endpoints; a context the account does not have is never requested.
   const student = useApiQuery(() => sisApi.myOverview(), [], { enabled: isStudent });
-  const studentMoodle = useApiQuery(() => lmsApi.myMoodleAssignments(), [], { enabled: isStudent });
+  const studentMoodle = useMoodleAssignments({ enabled: isStudent });
   const teaching = useApiQuery(() => sisApi.facultyTeaching(), [], { enabled: isFaculty });
   const teachingMoodle = useApiQuery(() => facultyMoodleApi.courses(), [], { enabled: isFaculty });
   const calendar = useApiQuery(() => sisApi.calendar({ from: today }), [today]);

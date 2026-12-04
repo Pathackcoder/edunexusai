@@ -9,6 +9,7 @@ import { cmsRequest } from './cmsClient.js';
 import { sanitizeRichHtml } from './richHtml.js';
 import { mailStatus, sendMail } from './mailer.js';
 import { HONEYPOT, validateFormDefinition, validateSubmission } from '../../../../shared/forms.js';
+import { normalizeNavPlacement } from '../../../../shared/navPlacement.js';
 
 /**
  * Feddrick CMS integration (Studio + content delivery).
@@ -52,6 +53,8 @@ export const schemas = {
     showInNav: z.boolean().default(false),
     navLabel: z.string().trim().max(40).default(''),
     sortOrder: z.number().int().min(0).max(999).default(0),
+    // Sidebar section per portal (shared/navPlacement.js); unknown places fall back to Campus pages.
+    navPlacement: z.unknown().optional(),
     audiences,
     layout: z.unknown(),
   }),
@@ -88,10 +91,22 @@ const audienceFields = (a, { withPublic = true } = {}) => ({ audienceStudents: a
 const audiencesOfDoc = (d) => ({ students: Boolean(d.audienceStudents), faculty: Boolean(d.audienceFaculty), staff: Boolean(d.audienceStaff), alumni: Boolean(d.audienceAlumni), public: Boolean(d.audiencePublic) });
 export const audiencesOf = (roles = []) => [...new Set(roles.map((r) => AUDIENCE_OF_ROLE[r]).filter(Boolean))];
 
+/*
+ * A page's sidebar placement is stored with its layout (layout.root.props.navPlacement), so it needs no CMS schema
+ * change and is published, scheduled and versioned together with the page. The API exposes it as the page setting
+ * `navPlacement` and keeps it out of the layout the editor and the renderer see.
+ */
+const placementOf = (layout) => normalizeNavPlacement(layout?.root?.props?.navPlacement);
+function withoutPlacement(layout) {
+  if (!layout?.root?.props || !('navPlacement' in layout.root.props)) return layout;
+  const { navPlacement: _placement, ...props } = layout.root.props;
+  return { ...layout, root: { ...layout.root, props } };
+}
+
 function present(type, d) {
   if (!d) return null;
   const base = { id: d.documentId, state: d.state ?? 'published', schedule: d.schedule ?? null, updatedAt: d.updatedAt, publishedAt: d.publishedAt ?? d.publishedVersion?.publishedAt ?? null, authorName: d.authorName ?? null, updatedByName: d.updatedByName ?? null };
-  if (type === 'page') return { ...base, title: d.title, slug: d.slug, summary: d.summary ?? '', template: d.template ?? 'blank', showInNav: Boolean(d.showInNav), navLabel: d.navLabel ?? '', sortOrder: d.sortOrder ?? 0, audiences: audiencesOfDoc(d), layout: d.layout ?? emptyLayout('page') };
+  if (type === 'page') return { ...base, title: d.title, slug: d.slug, summary: d.summary ?? '', template: d.template ?? 'blank', showInNav: Boolean(d.showInNav), navLabel: d.navLabel ?? '', sortOrder: d.sortOrder ?? 0, navPlacement: placementOf(d.layout), audiences: audiencesOfDoc(d), layout: withoutPlacement(d.layout ?? emptyLayout('page')) };
   if (type === 'form') return { ...base, schedule: undefined, name: d.name, description: d.description ?? '', fields: Array.isArray(d.fields) ? d.fields : [], submitLabel: d.submitLabel ?? 'Submit', successMessage: d.successMessage ?? '', recipientEmail: d.recipientEmail ?? '', notificationSubject: d.notificationSubject ?? '', audiences: audiencesOfDoc(d) };
   if (type === 'announcement') return { ...base, title: d.title, summary: d.summary ?? '', body: d.body ?? '', bodyFormat: d.bodyFormat ?? 'markdown', category: d.category ?? 'general', priority: d.priority ?? 'normal', pinned: Boolean(d.pinned), ctaLabel: d.ctaLabel ?? '', ctaUrl: d.ctaUrl ?? '', expiresAt: d.expiresAt ?? null, audiences: audiencesOfDoc(d) };
   if (type === 'faq') return { ...base, question: d.question, answer: d.answer, answerFormat: d.answerFormat ?? 'markdown', category: d.category ?? 'general', sortOrder: d.sortOrder ?? 0, audiences: audiencesOfDoc(d) };
@@ -121,6 +136,9 @@ function parse(type, input) {
     const checked = validateLayout(data.layout ?? emptyLayout('page'), { context: 'page', sanitizeHtml: sanitizeRichHtml });
     if (!checked.ok) throw badRequest('The page layout contains blocks or settings that are not allowed.', { layoutErrors: checked.errors });
     data.layout = checked.layout;
+    const placement = normalizeNavPlacement(data.navPlacement);
+    delete data.navPlacement;
+    if (Object.keys(placement).length) data.layout.root.props.navPlacement = placement;
   }
   return data;
 }
@@ -172,8 +190,13 @@ export async function get(auth, type, id) {
   return present(type, await cmsRequest('GET', `/content/${type}/${encodeURIComponent(id)}`, { query: { tenant: auth.tenantSlug } }));
 }
 
+// Alumni is no longer offered as an audience: new content cannot target it, and an existing item may only keep the
+// alumni audience it already has.
+const ALUMNI_NOT_OFFERED = () => badRequest('Some fields need attention.', { fieldErrors: { 'audiences.alumni': 'Alumni is no longer offered as an audience.' } });
+
 export async function create(auth, type, input) {
   const data = parse(type, input);
+  if (data.audiences?.alumni) throw ALUMNI_NOT_OFFERED();
   const doc = await cmsRequest('POST', `/content/${type}`, { body: { tenant: auth.tenantSlug, data: toCms(type, data, auth, { creating: true }), actor: actorOf(auth) } });
   logger.info('Studio create', { type, id: doc.documentId, actor: auth.userId });
   return present(type, doc);
@@ -181,6 +204,7 @@ export async function create(auth, type, input) {
 
 export async function update(auth, type, id, input) {
   const data = parse(type, input);
+  if (data.audiences?.alumni && !(await get(auth, type, id)).audiences?.alumni) throw ALUMNI_NOT_OFFERED();
   const doc = await cmsRequest('PUT', `/content/${type}/${encodeURIComponent(id)}`, { body: { tenant: auth.tenantSlug, data: toCms(type, data, auth, { creating: false }), actor: actorOf(auth) } });
   logger.info('Studio update', { type, id, actor: auth.userId });
   return present(type, doc);
@@ -332,7 +356,7 @@ export async function navPages(auth, { audience = null } = {}) {
   const aud = deliveryAudiences(auth, audience);
   if (!aud.length) return [];
   const rows = await cmsRequest('GET', '/content/page', { query: { tenant: auth.tenantSlug, status: 'published', audiences: aud.join(',') } });
-  return rows.filter((p) => p.showInNav).map((p) => ({ title: p.title, slug: p.slug, navLabel: p.navLabel || p.title, summary: p.summary ?? '' }));
+  return rows.filter((p) => p.showInNav).map((p) => ({ title: p.title, slug: p.slug, navLabel: p.navLabel || p.title, summary: p.summary ?? '', navPlacement: placementOf(p.layout) }));
 }
 
 /** One published page by address, only if it is published for one of the user's audiences. */

@@ -21,6 +21,7 @@ import { CellBar, SERIES, ShareBars, TrendChart } from '../../../components/anal
 import { Grid2, Kpi, KpiGrid, NoData, Panel, RankTable } from '../../../components/analytics/parts';
 import { formatChange, formatDay, formatDayLong, formatDuration, formatNumber, formatPercent, formatRange } from '../../../components/analytics/format.js';
 import { ReportState, deviceLabel, reportParams, roleLabel, useReport } from './shared';
+import { phoneSegmentedSx } from '../../../components/common/phoneLayout';
 
 const VIEWS = [{ id: 'pages', label: 'Pages' }, { id: 'navigation', label: 'Navigation' }];
 const PAGE_FILTERS = [{ id: 'all', label: 'All pages' }, { id: 'visited', label: 'Visited' }, { id: 'unused', label: 'No visits' }];
@@ -101,7 +102,7 @@ function PagesView({ data, filters, goTo }) {
         <Kpi title="Pages with no visits" kpi={{ value: unused }} format={formatNumber} icon={VisibilityOffOutlinedIcon} tone="warning" info="Tracked pages nobody opened in the period. Use the No visits filter below to list them." />
         <Kpi title="Average time on page" kpi={{ value: averageTime }} format={formatDuration} icon={TimerOutlinedIcon} tone="teal" info="Average time a page was on screen and in use, over every page view with measured time." />
       </KpiGrid>
-      <Panel title="Views by area" subtitle="Select an area to filter the table below"
+      <Panel period title="Views by area" subtitle="Select an area to filter the table below"
         info="Page views grouped by the part of the portal the page belongs to. Pages are identified by a fixed name, never by their address, so a course, record or search never appears here; all campus pages built in Studio count as one entry.">
         <Box sx={{ display: 'grid', gap: 0.5, columnGap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(3, minmax(0, 1fr))' } }}>
           {usedSections.map((row) => (
@@ -140,7 +141,7 @@ function PagesView({ data, filters, goTo }) {
       <Panel title="All pages" subtitle={`${rows.length} of ${data.pages.length} pages${section ? ` · ${section}` : ''} · select a row for its trend`}
         info="Views: times the page was opened. People: distinct people who opened it. Time on page: average time it was on screen and in use (views under one second excluded). Change compares views with the previous period of the same length.">
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} alignItems={{ md: 'center' }} justifyContent="space-between" sx={{ mb: 1.5 }}>
-          <FilterChips ariaLabel="Show pages" options={PAGE_FILTERS.map((option) => (option.id === 'unused' ? { ...option, label: `No visits (${unused})` } : option))} value={show} onChange={setShow} sx={{ flexShrink: 0 }} />
+          <FilterChips ariaLabel="Show pages" options={PAGE_FILTERS.map((option) => (option.id === 'unused' ? { ...option, label: `No visits (${unused})` } : option))} value={show} onChange={setShow} sx={{ flexShrink: 0, ...phoneSegmentedSx(3) }} />
           <TextField size="small" fullWidth={false} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a page" inputProps={{ 'aria-label': 'Find a page by name' }} sx={{ minWidth: { md: 240 } }}
             InputProps={{ startAdornment: <InputAdornment position="start"><SearchRoundedIcon fontSize="small" /></InputAdornment> }} />
         </Stack>
@@ -176,18 +177,18 @@ function NavigationView({ data, goTo }) {
   return (
     <Stack spacing={2}>
       <Grid2>
-        <Panel title="How people get around" subtitle="Share of navigation clicks" info="Where a navigation click was made: the sidebar, the collapsed sidebar's menu, the breadcrumb trail, the profile menu, or a result chosen in global search. Links inside page content are not navigation clicks."
+        <Panel period title="How people get around" subtitle="Share of navigation clicks" info="Where a navigation click was made: the sidebar, the collapsed sidebar's menu, the breadcrumb trail, the profile menu, or a result chosen in global search. Links inside page content are not navigation clicks."
           table={<ChartTable columns={[{ key: 'label', label: 'Source' }, { key: 'clicks', label: 'Clicks' }, { key: 'share', label: 'Share' }]} rows={data.sources.map((row) => ({ label: NAV_SOURCE_LABELS[row.source], clicks: formatNumber(row.clicks), share: formatPercent(row.share) }))} />}>
           <ShareBars rows={data.sources.map((row) => ({ label: NAV_SOURCE_LABELS[row.source], value: row.share, suffix: row.clicks != null ? `${formatNumber(row.clicks)} clicks` : undefined }))} format={formatPercent} />
         </Panel>
-        <Panel title="Clicks by area" info="Navigation clicks grouped by the area of the destination page.">
+        <Panel period title="Clicks by area" info="Navigation clicks grouped by the area of the destination page.">
           <ShareBars rows={data.sections.filter((row) => row.clicks > 0).map((row) => ({ label: row.section, value: row.clicks, suffix: formatPercent(row.share) }))} />
           {data.sections.some((row) => !row.clicks) && <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1.25, mb: 0 }}>No clicks to: {data.sections.filter((row) => !row.clicks).map((row) => row.section).join(', ')}.</Typography>}
         </Panel>
       </Grid2>
-      <Panel title="Navigation destinations" subtitle="What people reach through the portal's navigation"
+      <Panel period title="Navigation destinations" subtitle="What people reach through the portal's navigation"
         info="Clicks: times a navigation link to this destination was used. People: distinct people who used one. A destination with no clicks may still be reached another way (a dashboard link, a bookmark): compare with its page views.">
-        <FilterChips ariaLabel="Show destinations" options={[{ id: 'used', label: 'Used' }, { id: 'unused', label: `Never clicked (${unused})` }]} value={show} onChange={setShow} sx={{ mb: 1.5 }} />
+        <FilterChips ariaLabel="Show destinations" options={[{ id: 'used', label: 'Used' }, { id: 'unused', label: `Never clicked (${unused})` }]} value={show} onChange={setShow} sx={{ mb: 1.5, ...phoneSegmentedSx(2) }} />
         <RankTable
           ariaLabel="Navigation destinations"
           rows={rows}
@@ -212,7 +213,7 @@ export function PagesTab({ filters, refreshKey, goTo }) {
   const navigation = useReport('navigation', filters, refreshKey);
   return (
     <Stack spacing={2}>
-      <FilterChips ariaLabel="Pages or navigation" options={VIEWS} value={view} onChange={setView} />
+      <FilterChips ariaLabel="Pages or navigation" options={VIEWS} value={view} onChange={setView} sx={phoneSegmentedSx(2)} />
       {view === 'pages'
         ? <ReportState query={pages}>{(data) => <PagesView data={data} filters={filters} goTo={goTo} />}</ReportState>
         : <ReportState query={navigation}>{(data) => <NavigationView data={data} goTo={goTo} />}</ReportState>}

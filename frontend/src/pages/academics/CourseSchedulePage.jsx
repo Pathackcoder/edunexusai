@@ -17,6 +17,7 @@ import { Section } from '../../components/common/Section';
 import { DataState } from '../../components/common/DataState';
 import { MoodleNotice } from '../../components/lms/MoodleNotice';
 import { useApiQuery } from '../../hooks/useApiQuery';
+import { useMoodleAssignments } from '../../hooks/useMoodleAssignments';
 import { lmsApi, sisApi } from '../../services/api';
 import { TimetableGrid } from '../../components/schedule/TimetableGrid';
 import { SisNotice } from '../../components/sis/SisNotice';
@@ -72,7 +73,7 @@ export const CourseSchedulePage = () => {
   const termOptions = terms.filter((t) => classTermIds.includes(t.id) || t.isCurrent || t.id === schedule?.term.source.id);
   const shownTerm = terms.find((t) => t.id === schedule?.term.source.id);
   const unscheduled = (schedule?.items ?? []).filter((c) => !(c.meetings ?? []).length);
-  const work = useApiQuery(() => lmsApi.myMoodleAssignments());
+  const work = useMoodleAssignments();
   // Which Moodle course (if any) delivers each registered class. CampusCore owns the
   // registration; Moodle owns the course site; the mapping says which is which.
   const alignment = useApiQuery(() => lmsApi.mySisClasses());
@@ -140,9 +141,9 @@ export const CourseSchedulePage = () => {
                 <MoodleNotice data={courses.data} onRetry={courses.refetch} />
                 {courses.data?.status === 'CONNECTED' && (
                   <>
-                    <Typography variant="caption" color="text.secondary">
+                    {/* <Typography variant="caption" color="text.secondary">
                       Moodle enrolment, not official SIS registration (the SIS is not integrated yet).
-                    </Typography>
+                    </Typography> */}
                     {courses.data.courses.length === 0 ? (
                       <Alert severity="info">You are not enrolled in any visible Moodle courses yet.</Alert>
                     ) : (

@@ -7,6 +7,7 @@ import { Badge } from '../../../components/common/Badge';
 import { NoData, Panel, RankTable } from '../../../components/analytics/parts';
 import { formatNumber, formatPercent } from '../../../components/analytics/format.js';
 import { ReportState, useReport } from './shared';
+import { phoneSegmentedSx } from '../../../components/common/phoneLayout';
 
 const VIEWS = [{ id: 'features', label: 'Features' }, { id: 'widgets', label: 'Dashboard widgets' }];
 
@@ -34,7 +35,7 @@ function FeaturesView({ data, goTo }) {
   const unused = data.features.filter((row) => row.uses === 0).length;
   return (
     <Stack spacing={2}>
-      <Panel title="Opened versus actually used" subtitle={data.activeUsers != null ? `Out of ${formatNumber(data.activeUsers)} people active in the period` : undefined}
+      <Panel period title="Opened versus actually used" subtitle={data.activeUsers != null ? `Out of ${formatNumber(data.activeUsers)} people active in the period` : undefined}
         info="Opened: people who opened the feature in the portal. Used: people who completed its action (sent a message, submitted a request, booked an appointment), recorded by the server only when the action succeeded. A feature with many opens and few uses may be hard to use, or may not offer what people expected.">
         <RankTable
           ariaLabel="Features: opened versus used"
@@ -48,9 +49,9 @@ function FeaturesView({ data, goTo }) {
           ]}
         />
       </Panel>
-      <Panel title="Every tracked action" subtitle="Adoption is the share of active people who did it at least once"
+      <Panel period title="Every tracked action" subtitle="Adoption is the share of active people who did it at least once"
         info="Uses: how many times the action happened. People: distinct people who did it. Adoption: people ÷ everyone active in the period. Device filters do not apply here, because completed actions are recorded by the server, which keeps no device.">
-        <FilterChips ariaLabel="Show actions" options={[{ id: 'all', label: 'All' }, { id: 'used', label: 'Used' }, { id: 'unused', label: `Not used (${unused})` }]} value={show} onChange={setShow} sx={{ mb: 1.5 }} />
+        <FilterChips ariaLabel="Show actions" options={[{ id: 'all', label: 'All' }, { id: 'used', label: 'Used' }, { id: 'unused', label: `Not used (${unused})` }]} value={show} onChange={setShow} sx={{ mb: 1.5, ...phoneSegmentedSx(3) }} />
         <RankTable
           ariaLabel="Feature actions"
           rows={rows}
@@ -74,12 +75,12 @@ function FeaturesView({ data, goTo }) {
 function WidgetsView({ data, goTo }) {
   const dashboards = [...new Set(data.widgets.map((row) => row.dashboard))];
   const [dashboard, setDashboard] = useState('');
-  if (!data.widgets.some((row) => row.impressions !== 0)) return <Panel title="Dashboard widgets"><NoData meta={data.meta} what="widget views" onOpenHealth={() => goTo('health')} /></Panel>;
+  if (!data.widgets.some((row) => row.impressions !== 0)) return <Panel period title="Dashboard widgets"><NoData meta={data.meta} what="widget views" onOpenHealth={() => goTo('health')} /></Panel>;
   const rows = data.widgets.filter((row) => !dashboard || row.dashboard === dashboard);
   return (
-    <Panel title="Dashboard widgets" subtitle="Seen is not the same as used"
+    <Panel period title="Dashboard widgets" subtitle="Seen is not the same as used"
       info="Seen: the widget was at least half on screen for a second (counted once per dashboard view). Used: someone clicked a link or control inside it. Engagement: people who used it ÷ people who saw it. A widget that is seen by many and used by few may belong lower on the dashboard, or may be doing its job by being read. Widgets shown while editing in Studio are not counted.">
-      <FilterChips ariaLabel="Dashboard" options={[{ id: '', label: 'All dashboards' }, ...dashboards.map((name) => ({ id: name, label: name.replace(' dashboard', '') }))]} value={dashboard} onChange={setDashboard} sx={{ mb: 1.5 }} />
+      <FilterChips ariaLabel="Dashboard" options={[{ id: '', label: 'All dashboards' }, ...dashboards.map((name) => ({ id: name, label: name.replace(' dashboard', '') }))]} value={dashboard} onChange={setDashboard} sx={{ mb: 1.5, ...phoneSegmentedSx(2) }} />
       <RankTable
         ariaLabel="Dashboard widgets"
         rows={rows}
@@ -104,7 +105,7 @@ export function EngagementTab({ filters, refreshKey, goTo }) {
   const widgets = useReport('widgets', filters, refreshKey);
   return (
     <Stack spacing={2}>
-      <FilterChips ariaLabel="Features or widgets" options={VIEWS} value={view} onChange={setView} />
+      <FilterChips ariaLabel="Features or widgets" options={VIEWS} value={view} onChange={setView} sx={phoneSegmentedSx(2)} />
       {view === 'features'
         ? <ReportState query={features}>{(data) => <FeaturesView data={data} goTo={goTo} />}</ReportState>
         : <ReportState query={widgets}>{(data) => <WidgetsView data={data} goTo={goTo} />}</ReportState>}

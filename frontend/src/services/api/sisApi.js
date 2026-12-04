@@ -8,6 +8,8 @@ export const sisApi = {
   myProfile: () => apiClient.get('/sis/me/profile'),
   myOverview: (termId) => apiClient.get('/sis/me/overview', { query: termId ? { termId } : undefined }),
   calendar: (query) => apiClient.get('/sis/calendar', { query }),
+  // Today's date and timezone at the institution, so the calendar opens on the right month.
+  calendarMeta: () => apiClient.get('/sis/calendar/meta'),
   sections: (query) => apiClient.get('/sis/sections', { query }),
   facultyTeaching: () => apiClient.get('/sis/faculty/teaching'),
   facultyRoster: (sectionId) => apiClient.get(`/sis/faculty/sections/${encodeURIComponent(sectionId)}/roster`),

@@ -11,6 +11,7 @@ import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
 import { MetricLabel } from '../common/Section';
 import { useToast } from '../common/Toast';
+import { categoryOf, formatEventDates } from './calendarModel';
 
 const DetailLine = ({ icon: Icon, label, children }) => (
   <Stack direction="row" alignItems="center" spacing={1.25}>
@@ -31,27 +32,17 @@ export const CalendarEventModal = ({ event, isOpen, onClose }) => {
     onClose();
   };
 
-  const getCategoryBadgeVariant = (cat) => {
-    switch (cat) {
-      case 'examination':
-        return 'danger';
-      case 'registration':
-        return 'purple';
-      case 'holiday':
-        return 'success';
-      case 'administrative':
-        return 'warning';
-      default:
-        return 'primary';
-    }
-  };
+  // The badge colour follows CampusCore's category (the same tone as in the grid and the agenda).
+  const category = categoryOf(event.categoryKey);
+  const badgeVariant = { primary: 'primary', warning: 'warning', danger: 'danger', success: 'success', purple: 'purple' }[category.tone] ?? 'primary';
+  const time = event.startTime ? (event.endTime && event.endTime !== event.startTime ? `${event.startTime} – ${event.endTime}` : event.startTime) : null;
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title="Academic Calendar Event"
-      subtitle="Feddrick University Academic Schedule 2026–2027"
+      subtitle="Official date from CampusCore SIS"
       maxWidth="500px"
       footer={
         <>
@@ -67,10 +58,10 @@ export const CalendarEventModal = ({ event, isOpen, onClose }) => {
       <Stack spacing={2.5}>
         <Box>
           <Stack direction="row" spacing={1} sx={{ mb: 1.25 }}>
-            <Badge variant={getCategoryBadgeVariant(event.category)}>
-              {event.category.toUpperCase()}
+            <Badge variant={badgeVariant}>
+              {(event.categoryKey ? category.label : event.category).toUpperCase()}
             </Badge>
-            {event.isImportant && <Badge variant="danger" dot>Important Date</Badge>}
+            {event.isImportant && <Badge variant="danger" dot>Deadline</Badge>}
           </Stack>
           <Typography variant="h4" component="h3">
             {event.title}
@@ -79,22 +70,26 @@ export const CalendarEventModal = ({ event, isOpen, onClose }) => {
 
         {/* Schedule Details Card */}
         <Stack spacing={1.25} sx={{ bgcolor: 'background.subtle', border: 1, borderColor: 'divider', borderRadius: 3, p: 2 }}>
-          <DetailLine icon={EventOutlinedIcon} label="Date">
-            {new Date(event.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+          <DetailLine icon={EventOutlinedIcon} label={event.endDate && event.endDate !== event.date ? 'Dates' : 'Date'}>
+            {formatEventDates(event, { long: true })}
           </DetailLine>
-          <DetailLine icon={ScheduleRoundedIcon} label="Time">
-            {event.startTime === event.endTime ? event.startTime : `${event.startTime} – ${event.endTime}`}
-          </DetailLine>
-          <DetailLine icon={PlaceOutlinedIcon} label="Location">
-            {event.location}
-          </DetailLine>
+          {time && (
+            <DetailLine icon={ScheduleRoundedIcon} label="Time">
+              {time}
+            </DetailLine>
+          )}
+          {event.location && (
+            <DetailLine icon={PlaceOutlinedIcon} label="Location">
+              {event.location}
+            </DetailLine>
+          )}
         </Stack>
 
         {/* Description */}
         <Box>
           <MetricLabel>Event Details</MetricLabel>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            {event.description}
+            {event.description || 'No further details were published with this date.'}
           </Typography>
         </Box>
       </Stack>
