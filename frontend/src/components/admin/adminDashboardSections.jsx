@@ -83,6 +83,7 @@ export function useAdminDashboardModel() {
     const next = new URLSearchParams(params);
     next.set('ops', value);
     if (value !== 'support') next.delete('ticket'); // an open help desk ticket belongs to the Support tab
+    if (value !== 'approvals') next.delete('request'); // likewise an open request and the Approvals tab
     setParams(next, { replace: true });
   };
   const [auditKey, setAuditKey] = useState(0);

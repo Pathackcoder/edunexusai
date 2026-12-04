@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -22,7 +23,7 @@ import { DataState } from '../common/DataState';
 import { EmptyState } from '../common/EmptyState';
 import { useToast } from '../common/Toast';
 import { useApiQuery } from '../../hooks/useApiQuery';
-import { adminOpsApi } from '../../services/api';
+import { adminOpsApi, workflowApi } from '../../services/api';
 import { RequestTimeline } from '../workflows/RequestTimeline';
 import { AttachmentList } from '../workflows/AttachmentList';
 import { statusTone, formatDateTime, PRIORITY_TONES } from '../workflows/status';
@@ -40,13 +41,37 @@ export const AdminApprovalsWidget = ({ onChanged }) => {
   const [status, setStatus] = useState('OPEN');
   const [role, setRole] = useState('ALL');
   const [search, setSearch] = useState('');
-  const [selectedId, setSelectedId] = useState(null);
+  // The open request is in the address (?request=<id>), so a notification's "View details" opens that request.
+  const [params, setParams] = useSearchParams();
+  const selectedId = params.get('request');
+  const setSelectedId = (id) => setParams((current) => {
+    const next = new URLSearchParams(current);
+    if (id) next.set('request', id);
+    else next.delete('request');
+    return next;
+  }, { replace: true });
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(null);
   const { data, loading, error, refetch, setData } = useApiQuery(() => adminOpsApi.listRequests({ status, role, search: search || undefined }), [status, role, search]);
   const requests = data?.requests ?? [];
   const summary = data?.summary ?? {};
-  const selected = requests.find((item) => item.id === selectedId) ?? null;
+  // A linked request outside the current filter (e.g. already decided) is loaded on its own.
+  const listed = requests.find((item) => item.id === selectedId) ?? null;
+  const [loaded, setLoaded] = useState(null);
+  useEffect(() => {
+    if (!selectedId || listed || loading || loaded?.id === selectedId) return undefined;
+    let active = true;
+    workflowApi.getRequest(selectedId)
+      .then((request) => { if (active) setLoaded(request); })
+      .catch((caught) => {
+        if (!active) return;
+        showToast(caught?.status === 404 ? 'That request no longer exists.' : caught.message, 'error');
+        setSelectedId(null);
+      });
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, listed, loading, loaded?.id]);
+  const selected = listed ?? (loaded?.id === selectedId ? loaded : null);
 
   const decide = async (decision) => {
     if (['NEEDS_INFO', 'REJECTED'].includes(decision) && !note.trim()) {
@@ -57,6 +82,7 @@ export const AdminApprovalsWidget = ({ onChanged }) => {
     try {
       const updated = await adminOpsApi.decideRequest(selected.id, decision, note.trim() || undefined);
       setData((current) => ({ ...current, requests: current.requests.map((item) => (item.id === updated.id ? updated : item)) }));
+      setLoaded((current) => (current?.id === updated.id ? updated : current));
       showToast(`${updated.reference}: ${updated.statusLabel}. ${updated.requester.name} has been notified.`);
       setNote('');
       if (!['IN_REVIEW'].includes(decision)) setSelectedId(null);

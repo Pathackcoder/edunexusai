@@ -73,6 +73,29 @@ describe('cross-persona request workflow', () => {
     const refused = await api('/requests', { method: 'POST', token: faculty, body: { type: 'FEE_WAIVER', description: 'Not allowed here', details: { reasonType: 'Other' } } });
     assert.equal(refused.status, 403);
   });
+
+  it("an administrator's request notification opens that request (older notifications too), even once decided", async () => {
+    const student = await login('student');
+    const admin = await login('admin');
+    const created = await api('/requests', { method: 'POST', token: student, body: { type: 'ENROLLMENT_VERIFICATION', description: 'Letter for my bank.', details: { purpose: 'Other', deliverTo: 'me@example.com' } } });
+    const { id, reference } = created.body.data;
+    const mine = (bell) => bell.filter((n) => n.sourceType === 'SERVICE_REQUEST' && n.link?.endsWith(id));
+    const [note] = mine(await notificationsFor('admin'));
+    assert.equal(note.link, `/admin?ops=approvals&request=${id}`);
+    // A notification stored before links named the request (as in production) still opens it; the row is not changed.
+    const { prisma } = await import('../src/db/prisma.js');
+    await prisma.notification.updateMany({ where: { sourceType: 'SERVICE_REQUEST', sourceRefId: id }, data: { link: '/admin?ops=approvals' } });
+    assert.equal(mine(await notificationsFor('admin')).length, 1);
+    assert.equal((await prisma.notification.findFirst({ where: { sourceType: 'SERVICE_REQUEST', sourceRefId: id } })).link, '/admin?ops=approvals');
+    // The request leaves the Open queue once decided; the dialog then loads it on its own.
+    await api(`/admin/requests/${id}/decision`, { method: 'PATCH', token: admin, body: { status: 'APPROVED' } });
+    const detail = await api(`/requests/${id}`, { token: admin });
+    assert.equal(detail.status, 200);
+    assert.equal(detail.body.data.reference, reference);
+    assert.equal(detail.body.data.status, 'APPROVED');
+    // Someone who is neither the requester nor an administrator cannot read it.
+    assert.equal((await api(`/requests/${id}`, { token: await login('faculty') })).status, 403);
+  });
 });
 
 describe('help desk tickets', () => {
