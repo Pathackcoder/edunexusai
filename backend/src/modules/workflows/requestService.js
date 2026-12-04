@@ -136,7 +136,7 @@ export async function createRequest(
       message: `${fullName(request.requester)} submitted ${request.reference} — ${request.title}.`,
       category: 'administrative',
       priority: priority === 'HIGH' || priority === 'URGENT' ? 'high' : 'normal',
-      link: '/admin?ops=approvals',
+      link: adminRequestLink(request.id),
       sourceType: 'SERVICE_REQUEST',
       sourceRefId: request.id,
       createdByUserId: userId,
@@ -180,6 +180,9 @@ export async function listMyRequests(auth) {
   };
 }
 
+/** Where an administrator's notification about a request leads: the Approvals queue with that request open. */
+export const adminRequestLink = (id) => `/admin?ops=approvals&request=${encodeURIComponent(id)}`;
+
 export async function getRequest(auth, id) {
   const row = await prisma.serviceRequest.findFirst({ where: { id, tenantId: auth.tenantId }, include });
   if (!row) throw notFound('Request not found.');
@@ -208,7 +211,7 @@ export async function respondToRequest(auth, id, { message, attachments = [] }) 
         tenantId: auth.tenantId,
         title: `Information provided on ${row.reference}`,
         message: `${auth.firstName} ${auth.lastName} responded: "${message.slice(0, 140)}"`,
-        link: '/admin?ops=approvals',
+        link: adminRequestLink(id),
         sourceType: 'SERVICE_REQUEST',
         sourceRefId: id,
         createdByUserId: auth.userId,
