@@ -5,15 +5,22 @@
  * purpose: it survives route changes but not a full reload, and nothing is written to browser storage.
  *
  *   const store = createAssignmentsStore(() => lmsApi.myMoodleAssignments());
- *   store.ensure(userId);            // reads only if there is no copy yet, or the last read failed with nothing loaded
+ *   store.ensure(userId);            // reads only if there is no copy yet, or the last read could not reach Moodle
  *   store.load(userId);              // explicit refresh; the current copy stays readable meanwhile
  *   store.view(store.get(userId));   // { data, loading, refreshing, error, refreshError }
+ *
+ * When Moodle cannot be reached the API still answers 200, with { status: 'UNAVAILABLE' }. That is a failed read, not a
+ * copy: it is shown (the notice) only while there is nothing better, never replaces loaded assignments, and is retried
+ * by the next screen and by `retryDelay`, so a short outage clears by itself.
  */
-const EMPTY = Object.freeze({ data: null, error: null, promise: null });
+const EMPTY = Object.freeze({ data: null, error: null, promise: null, failures: 0 });
+const RETRY_FIRST_MS = 15 * 1000;
+const RETRY_MAX_MS = 5 * 60 * 1000;
+const isUnavailable = (data) => data?.status === 'UNAVAILABLE';
 
 export function createAssignmentsStore(fetcher) {
   // Keyed by portal user id, so one person's assignments can never be shown to another signed-in user.
-  const cache = new Map(); // userId -> { data, error, promise }
+  const cache = new Map(); // userId -> { data, error, promise, failures } (failures: UNAVAILABLE answers in a row)
   const listeners = new Set();
   const emit = () => listeners.forEach((listener) => listener());
 
@@ -32,12 +39,17 @@ export function createAssignmentsStore(fetcher) {
       .then(fetcher)
       .then(
         (data) => {
-          settle(promise, { data, error: null, promise: null });
+          if (isUnavailable(data)) {
+            const keep = current.data && !isUnavailable(current.data);
+            settle(promise, { data: keep ? current.data : data, error: keep ? new Error(data.message ?? 'Moodle is unavailable') : null, promise: null, failures: current.failures + 1 });
+          } else {
+            settle(promise, { data, error: null, promise: null, failures: 0 });
+          }
           return data;
         },
         (error) => {
           // A failed refresh keeps the assignments already on screen.
-          settle(promise, { data: current.data, error, promise: null });
+          settle(promise, { data: current.data, error, promise: null, failures: current.failures });
           return null;
         },
       );
@@ -46,11 +58,16 @@ export function createAssignmentsStore(fetcher) {
     return promise;
   }
 
+  /** How long to wait before asking Moodle again by itself (15 s, doubling to 5 min), or null when there is no need. */
+  function retryDelay({ failures, promise }) {
+    return failures && !promise ? Math.min(RETRY_FIRST_MS * 2 ** (failures - 1), RETRY_MAX_MS) : null;
+  }
+
   /** Mounting again is not a reason to ask Moodle again; only a missing copy or an earlier failure is. */
   function ensure(userId) {
     if (!userId) return null;
     const hit = cache.get(userId);
-    if (!hit || (!hit.data && hit.error && !hit.promise)) return load(userId);
+    if (!hit || (!hit.promise && (isUnavailable(hit.data) || (!hit.data && hit.error)))) return load(userId);
     return hit.promise ?? Promise.resolve(hit.data);
   }
 
@@ -76,5 +93,5 @@ export function createAssignmentsStore(fetcher) {
     };
   }
 
-  return { get, load, ensure, clear, subscribe, view };
+  return { get, load, ensure, clear, subscribe, view, retryDelay };
 }

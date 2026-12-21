@@ -28,6 +28,14 @@ export function useMoodleAssignments({ enabled = true } = {}) {
     store.ensure(userId);
   }, [userId]);
 
+  // After "Moodle is not responding", ask again by itself. Several widgets may do this at once: load() shares one request.
+  useEffect(() => {
+    const delay = store.retryDelay(entry);
+    if (!userId || delay === null) return undefined;
+    const timer = setTimeout(() => store.load(userId), delay);
+    return () => clearTimeout(timer);
+  }, [userId, entry]);
+
   const refetch = useCallback(() => (userId ? store.load(userId) : Promise.resolve(null)), [userId]);
 
   return { ...store.view(entry, Boolean(userId)), refetch };
