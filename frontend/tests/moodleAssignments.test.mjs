@@ -125,6 +125,64 @@ describe('Moodle assignments: one shared copy per session', () => {
     assert.equal(view.refreshError?.message, 'blip');
   });
 
+  describe('Moodle briefly unreachable (the API answers 200 with status UNAVAILABLE)', () => {
+    const DOWN = { status: 'UNAVAILABLE', message: 'Moodle is not responding right now.', courses: [] };
+    /** A store whose reads return the given answers in order. */
+    const scripted = (...answers) => {
+      const state = { requests: 0 };
+      return { state, store: createAssignmentsStore(async () => answers[Math.min(state.requests++, answers.length - 1)]) };
+    };
+
+    it('shows the notice, and the next screen asks Moodle again instead of reusing the outage', async () => {
+      const { state, store } = scripted(DOWN, RESPONSE);
+      await store.ensure('u1');
+      assert.equal(store.view(store.get('u1')).data.status, 'UNAVAILABLE', 'the outage is still shown, not hidden');
+      await store.ensure('u1');
+      assert.equal(state.requests, 2);
+      assert.deepEqual(store.view(store.get('u1')).data, RESPONSE);
+      await store.ensure('u1');
+      assert.equal(state.requests, 2, 'recovered: back to one shared copy');
+    });
+
+    it('never replaces assignments that already loaded', async () => {
+      const { store } = scripted(RESPONSE, DOWN);
+      await store.ensure('u1');
+      await store.load('u1');
+      const view = store.view(store.get('u1'));
+      assert.deepEqual(view.data, RESPONSE);
+      assert.equal(view.refreshError?.message, DOWN.message);
+    });
+
+    it('retries by itself with growing gaps, and stops once Moodle answers', async () => {
+      const { store } = scripted(DOWN, DOWN, DOWN, DOWN, DOWN, DOWN, RESPONSE);
+      const delays = [];
+      assert.equal(store.retryDelay(store.get('u1')), null, 'nothing to retry before the first read');
+      for (let i = 0; i < 6; i += 1) {
+        await store.load('u1');
+        delays.push(store.retryDelay(store.get('u1')) / 1000);
+      }
+      assert.deepEqual(delays, [15, 30, 60, 120, 240, 300]);
+      const pending = store.load('u1');
+      assert.equal(store.retryDelay(store.get('u1')), null, 'not while a read is in flight');
+      await pending;
+      assert.equal(store.retryDelay(store.get('u1')), null);
+    });
+
+    it('other states (not linked, not configured) are answers, not outages: no retry', async () => {
+      const { state, store } = scripted({ status: 'NOT_LINKED', courses: [], assignments: [] });
+      await store.ensure('u1');
+      await store.ensure('u1');
+      assert.equal(state.requests, 1);
+      assert.equal(store.retryDelay(store.get('u1')), null);
+    });
+
+    it('the hook schedules that retry and cancels it on unmount', () => {
+      const src = read('hooks/useMoodleAssignments.js');
+      assert.match(src, /store\.retryDelay\(entry\)/);
+      assert.match(src, /clearTimeout\(timer\)/);
+    });
+  });
+
   it('notifies subscribers when a read starts and settles', async () => {
     const moodle = fakeMoodle();
     const store = createAssignmentsStore(moodle.fetcher);
