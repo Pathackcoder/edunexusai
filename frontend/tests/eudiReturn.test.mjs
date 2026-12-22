@@ -1,15 +1,15 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { backDelta, isNexoraPath, returnFromLocation, returnHref, sanitizeReturn } from '../src/components/nexora/nexoraReturn.js';
+import { backDelta, isEudiPath, returnFromLocation, returnHref, sanitizeReturn } from '../src/components/eudi/eudiReturn.js';
 
 const location = { pathname: '/academics/courses', search: '?term=fall', hash: '#math251', state: { tab: 'grades' }, key: 'k5' };
 
-describe('Nexora return target', () => {
-  it('recognises the Nexora routes only', () => {
-    assert.equal(isNexoraPath('/nexora'), true);
-    assert.equal(isNexoraPath('/nexora/abc'), true);
-    assert.equal(isNexoraPath('/nexorafoo'), false);
-    assert.equal(isNexoraPath('/dashboard'), false);
+describe('EUDI return target', () => {
+  it('recognises the EUDI routes only', () => {
+    assert.equal(isEudiPath('/eudi'), true);
+    assert.equal(isEudiPath('/eudi/abc'), true);
+    assert.equal(isEudiPath('/eudifoo'), false);
+    assert.equal(isEudiPath('/dashboard'), false);
   });
 
   it('keeps path, query, hash, router state, history entry and scroll', () => {
@@ -18,8 +18,8 @@ describe('Nexora return target', () => {
     assert.equal(returnHref(target), '/academics/courses?term=fall#math251');
   });
 
-  it('rejects Nexora itself, other origins and malformed values', () => {
-    assert.equal(sanitizeReturn({ pathname: '/nexora/abc' }), null);
+  it('rejects EUDI itself, other origins and malformed values', () => {
+    assert.equal(sanitizeReturn({ pathname: '/eudi/abc' }), null);
     assert.equal(sanitizeReturn({ pathname: '//evil.example/x' }), null);
     assert.equal(sanitizeReturn({ pathname: 'https://evil.example' }), null);
     assert.equal(sanitizeReturn({ pathname: '/\\evil' }), null);
@@ -35,8 +35,8 @@ describe('Nexora return target', () => {
 
   it('steps back through history only to an entry behind the current one', () => {
     const target = returnFromLocation(location, 5, 0);
-    assert.equal(backDelta(target, 6), -1); // /nexora
-    assert.equal(backDelta(target, 8), -3); // /nexora → /nexora/a → /nexora/b
+    assert.equal(backDelta(target, 6), -1); // /eudi
+    assert.equal(backDelta(target, 8), -3); // /eudi → /eudi/a → /eudi/b
     assert.equal(backDelta(target, 5), null);
     assert.equal(backDelta(target, 3), null);
     assert.equal(backDelta(target, null), null);

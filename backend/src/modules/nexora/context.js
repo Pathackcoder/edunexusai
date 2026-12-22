@@ -2,7 +2,7 @@ import { prisma } from '../../db/prisma.js';
 import * as sis from '../sis/sisService.js';
 
 /**
- * The time zone Nexora shows times in: the institution's own setting, else CampusCore's institution time zone,
+ * The time zone EUDI shows times in: the institution's own setting, else CampusCore's institution time zone,
  * else UTC. Cached briefly per tenant.
  */
 const cache = new Map();

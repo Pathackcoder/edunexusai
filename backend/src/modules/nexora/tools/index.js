@@ -1,5 +1,5 @@
 /**
- * Loads every Nexora tool into the registry. Persona files only declare tools; the registry decides per session
+ * Loads every EUDI tool into the registry. Persona files only declare tools; the registry decides per session
  * which of them a person may use.
  */
 import './sharedTools.js';

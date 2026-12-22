@@ -6,7 +6,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
 import StopRoundedIcon from '@mui/icons-material/StopRounded';
-import { nexora } from './nexoraStyle';
+import { eudi } from './eudiStyle';
 
 const MAX = 4000;
 
@@ -48,9 +48,9 @@ export const Composer = forwardRef(function Composer({ onSend, onStop, streaming
         position: 'relative',
         borderRadius: large ? 6 : 5,
         p: '1.5px',
-        background: focused ? nexora.spectrum : `linear-gradient(0deg, ${nexora.hairline}, ${nexora.hairline})`,
+        background: focused ? eudi.spectrum : `linear-gradient(0deg, ${eudi.hairline}, ${eudi.hairline})`,
         boxShadow: focused ? '0 22px 50px -28px rgba(70, 81, 222, 0.75), 0 0 0 6px rgba(70, 81, 222, 0.07)' : '0 14px 40px -30px rgba(18, 24, 51, 0.45)',
-        transition: `box-shadow 260ms ${nexora.ease}, background 260ms ease`,
+        transition: `box-shadow 260ms ${eudi.ease}, background 260ms ease`,
       }}
     >
       <Box sx={{ borderRadius: 'inherit', bgcolor: 'rgba(255,255,255,0.96)', backdropFilter: 'blur(12px)', px: { xs: 1.75, sm: 2.25 }, pt: large ? 2 : 1.4, pb: 1.25 }}>
@@ -61,8 +61,8 @@ export const Composer = forwardRef(function Composer({ onSend, onStop, streaming
           value={value}
           maxLength={MAX}
           disabled={disabled}
-          placeholder={placeholder ?? 'Ask Nexora anything about your campus…'}
-          aria-label="Message Nexora"
+          placeholder={placeholder ?? 'Ask EUDI anything about your campus…'}
+          aria-label="Message EUDI"
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onChange={(e) => setValue(e.target.value)}
@@ -85,7 +85,7 @@ export const Composer = forwardRef(function Composer({ onSend, onStop, streaming
             font: 'inherit',
             fontSize: large ? { xs: '1rem', sm: '1.0625rem' } : '0.98rem',
             lineHeight: 1.55,
-            color: nexora.ink,
+            color: eudi.ink,
             p: 0,
             '&::placeholder': { color: '#8A91AB', opacity: 1 },
           }}
@@ -100,7 +100,7 @@ export const Composer = forwardRef(function Composer({ onSend, onStop, streaming
           )}
           {streaming ? (
             <Tooltip title="Stop responding">
-              <IconButton onClick={onStop} aria-label="Stop responding" sx={{ width: 38, height: 38, bgcolor: nexora.ink, color: '#fff', '&:hover': { bgcolor: '#2A3150' } }}>
+              <IconButton onClick={onStop} aria-label="Stop responding" sx={{ width: 38, height: 38, bgcolor: eudi.ink, color: '#fff', '&:hover': { bgcolor: '#2A3150' } }}>
                 <StopRoundedIcon sx={{ fontSize: 20 }} />
               </IconButton>
             </Tooltip>
@@ -108,14 +108,14 @@ export const Composer = forwardRef(function Composer({ onSend, onStop, streaming
             <IconButton
               onClick={submit}
               disabled={!canSend}
-              aria-label="Send to Nexora"
+              aria-label="Send to EUDI"
               sx={{
                 width: 38,
                 height: 38,
                 color: '#fff',
-                background: canSend ? nexora.gradient : '#E4E7F0',
-                transition: `transform 200ms ${nexora.spring}, box-shadow 200ms ease, background 200ms ease`,
-                '&:hover': { background: canSend ? nexora.gradientHover : '#E4E7F0', transform: canSend ? 'translateY(-1px) scale(1.04)' : 'none', boxShadow: canSend ? '0 10px 22px -10px rgba(70,81,222,0.9)' : 'none' },
+                background: canSend ? eudi.gradient : '#E4E7F0',
+                transition: `transform 200ms ${eudi.spring}, box-shadow 200ms ease, background 200ms ease`,
+                '&:hover': { background: canSend ? eudi.gradientHover : '#E4E7F0', transform: canSend ? 'translateY(-1px) scale(1.04)' : 'none', boxShadow: canSend ? '0 10px 22px -10px rgba(70,81,222,0.9)' : 'none' },
                 '&:active': { transform: 'scale(0.94)' },
                 '&.Mui-disabled': { color: '#8A91AB' },
               }}

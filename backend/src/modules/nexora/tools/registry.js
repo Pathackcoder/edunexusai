@@ -1,7 +1,7 @@
 import { toJsonSchema } from '../jsonSchema.js';
 
 /**
- * Nexora's tool registry: one list for every persona.
+ * EUDI's tool registry: one list for every persona.
  *
  *   defineTool({ name, description, roles, requires?, kind, input, run | prepare + execute, label })
  *
@@ -18,7 +18,7 @@ import { toJsonSchema } from '../jsonSchema.js';
 const tools = new Map();
 
 export function defineTool(spec) {
-  if (tools.has(spec.name)) throw new Error(`Nexora tool ${spec.name} is defined twice.`);
+  if (tools.has(spec.name)) throw new Error(`EUDI tool ${spec.name} is defined twice.`);
   if (spec.kind === 'action' && (!spec.prepare || !spec.execute)) throw new Error(`Action tool ${spec.name} needs prepare and execute.`);
   if (spec.kind === 'read' && !spec.run) throw new Error(`Read tool ${spec.name} needs run.`);
   // Strict: an argument the schema does not declare (an invented userId, studentId, tenantId…) is rejected, not dropped.

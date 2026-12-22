@@ -9,13 +9,13 @@ import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
 import EventAvailableRoundedIcon from '@mui/icons-material/EventAvailableRounded';
 import VideocamOutlinedIcon from '@mui/icons-material/VideocamOutlined';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
-import { nexora } from './nexoraStyle';
+import { eudi } from './eudiStyle';
 
-/** What Nexora looked up for an answer: one chip per tool, shimmering while it runs. */
+/** What EUDI looked up for an answer: one chip per tool, shimmering while it runs. */
 export function ToolTrail({ tools }) {
   if (!tools?.length) return null;
   return (
-    <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.75} sx={{ mb: 1.25 }} aria-label="What Nexora checked">
+    <Stack direction="row" useFlexGap flexWrap="wrap" spacing={0.75} sx={{ mb: 1.25 }} aria-label="What EUDI checked">
       {tools.map((tool) => {
         const running = tool.state === 'running';
         const Icon = tool.state === 'error' ? ErrorOutlineRoundedIcon : CheckRoundedIcon;
@@ -31,9 +31,9 @@ export function ToolTrail({ tools }) {
               borderRadius: 999,
               fontSize: '0.75rem',
               fontWeight: 600,
-              color: running ? 'primary.dark' : tool.state === 'error' ? 'warning.dark' : nexora.muted,
+              color: running ? 'primary.dark' : tool.state === 'error' ? 'warning.dark' : eudi.muted,
               border: 1,
-              borderColor: running ? 'primary.light' : nexora.hairline,
+              borderColor: running ? 'primary.light' : eudi.hairline,
               background: running
                 ? 'linear-gradient(90deg, rgba(70,81,222,0.06) 0%, rgba(139,92,246,0.18) 50%, rgba(70,81,222,0.06) 100%)'
                 : 'rgba(255,255,255,0.7)',
@@ -54,13 +54,13 @@ export function ToolTrail({ tools }) {
   );
 }
 
-/** Three breathing dots while Nexora is thinking before any text arrives. */
-export function TypingIndicator({ label = 'Nexora is thinking' }) {
+/** Three breathing dots while EUDI is thinking before any text arrives. */
+export function TypingIndicator({ label = 'EUDI is thinking' }) {
   return (
-    <Stack direction="row" alignItems="center" spacing={1} role="status" aria-live="polite" sx={{ py: 0.75, color: nexora.muted }}>
+    <Stack direction="row" alignItems="center" spacing={1} role="status" aria-live="polite" sx={{ py: 0.75, color: eudi.muted }}>
       <Stack direction="row" spacing={0.6}>
         {[0, 1, 2].map((i) => (
-          <Box key={i} sx={{ width: 7, height: 7, borderRadius: '50%', background: nexora.spectrum, animation: `nxDot 1.2s ${i * 0.16}s ease-in-out infinite` }} />
+          <Box key={i} sx={{ width: 7, height: 7, borderRadius: '50%', background: eudi.spectrum, animation: `nxDot 1.2s ${i * 0.16}s ease-in-out infinite` }} />
         ))}
       </Stack>
       <Typography variant="caption" sx={{ fontWeight: 600, color: 'inherit' }}>{label}</Typography>
@@ -68,10 +68,10 @@ export function TypingIndicator({ label = 'Nexora is thinking' }) {
   );
 }
 
-/** Real advising slots returned by the availability tool; choosing one tells Nexora which slot to book. */
+/** Real advising slots returned by the availability tool; choosing one tells EUDI which slot to book. */
 export function SlotPicker({ block, onSelect, disabled }) {
   return (
-    <Box sx={{ mt: 1.5, p: { xs: 1.5, sm: 2 }, borderRadius: 4, border: 1, borderColor: nexora.hairline, bgcolor: 'rgba(255,255,255,0.75)', animation: 'nxFadeUp 320ms ease both' }}>
+    <Box sx={{ mt: 1.5, p: { xs: 1.5, sm: 2 }, borderRadius: 4, border: 1, borderColor: eudi.hairline, bgcolor: 'rgba(255,255,255,0.75)', animation: 'nxFadeUp 320ms ease both' }}>
       <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1.25 }}>
         <EventAvailableRoundedIcon sx={{ fontSize: 18, color: 'primary.main' }} />
         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{block.title}</Typography>
@@ -92,7 +92,7 @@ export function SlotPicker({ block, onSelect, disabled }) {
               border: 1,
               borderColor: 'divider',
               bgcolor: 'background.paper',
-              transition: `transform 180ms ${nexora.ease}, border-color 180ms ease, box-shadow 180ms ease`,
+              transition: `transform 180ms ${eudi.ease}, border-color 180ms ease, box-shadow 180ms ease`,
               '&:hover': { borderColor: 'primary.main', transform: 'translateY(-1px)', boxShadow: '0 8px 20px -14px rgba(70,81,222,0.6)' },
               '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
               '&.Mui-disabled': { opacity: 0.55 },
@@ -103,7 +103,7 @@ export function SlotPicker({ block, onSelect, disabled }) {
             </Box>
             <Box sx={{ minWidth: 0 }}>
               <Typography variant="body2" sx={{ fontWeight: 650 }} noWrap>{slot.when}</Typography>
-              <Typography variant="caption" sx={{ color: nexora.muted }} noWrap>{slot.mode === 'VIRTUAL' ? 'Virtual meeting' : slot.location || 'In person'}</Typography>
+              <Typography variant="caption" sx={{ color: eudi.muted }} noWrap>{slot.mode === 'VIRTUAL' ? 'Virtual meeting' : slot.location || 'In person'}</Typography>
             </Box>
           </ButtonBase>
         ))}

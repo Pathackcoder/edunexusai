@@ -5,10 +5,10 @@ import { Link as RouterLink } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
 import { isSafeUrl } from '../../../../shared/cmsBlocks.js';
-import { nexora } from './nexoraStyle';
+import { eudi } from './eudiStyle';
 
 /**
- * Nexora's answers: Markdown with GitHub tables. Raw HTML is never rendered, and links follow the portal's safe URL
+ * EUDI's answers: Markdown with GitHub tables. Raw HTML is never rendered, and links follow the portal's safe URL
  * rules (portal paths open in place; https links open in a new tab).
  */
 const transform = (url) => (isSafeUrl(url) ? url : '');
@@ -20,18 +20,18 @@ const MdLink = ({ href = '', children }) => {
 };
 
 const Table = ({ children }) => (
-  <Box sx={{ my: 1.5, overflowX: 'auto', borderRadius: 3, border: 1, borderColor: nexora.hairline, bgcolor: 'rgba(255,255,255,0.7)' }}>
+  <Box sx={{ my: 1.5, overflowX: 'auto', borderRadius: 3, border: 1, borderColor: eudi.hairline, bgcolor: 'rgba(255,255,255,0.7)' }}>
     <Box component="table">{children}</Box>
   </Box>
 );
 
-export const NexoraMarkdown = memo(function NexoraMarkdown({ children }) {
+export const EudiMarkdown = memo(function EudiMarkdown({ children }) {
   return (
     <Box
       sx={{
         fontSize: { xs: '0.95rem', md: '0.98rem' },
         lineHeight: 1.7,
-        color: nexora.ink,
+        color: eudi.ink,
         wordBreak: 'break-word',
         '& > :first-of-type': { mt: 0 },
         '& > :last-child': { mb: 0 },
@@ -44,12 +44,12 @@ export const NexoraMarkdown = memo(function NexoraMarkdown({ children }) {
         '& li': { my: 0.35, pl: 0.25 },
         '& li::marker': { color: 'primary.main' },
         '& strong': { fontWeight: 650 },
-        '& blockquote': { m: 0, my: 1.5, pl: 2, borderLeft: 3, borderColor: 'primary.light', color: nexora.muted },
+        '& blockquote': { m: 0, my: 1.5, pl: 2, borderLeft: 3, borderColor: 'primary.light', color: eudi.muted },
         '& code': { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '0.86em', px: 0.6, py: 0.15, borderRadius: 1, bgcolor: 'rgba(70, 81, 222, 0.08)' },
         '& pre': { p: 1.5, borderRadius: 2.5, bgcolor: '#0F1430', color: '#E6E9F5', overflowX: 'auto', '& code': { bgcolor: 'transparent', color: 'inherit', p: 0 } },
         '& hr': { border: 0, borderTop: 1, borderColor: 'divider', my: 2 },
         '& table': { borderCollapse: 'separate', borderSpacing: 0, width: '100%', fontSize: '0.875rem', minWidth: 360 },
-        '& thead th': { textAlign: 'left', fontWeight: 650, color: nexora.muted, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.04em', bgcolor: 'rgba(70, 81, 222, 0.05)', px: 1.5, py: 1, borderBottom: 1, borderColor: nexora.hairline, whiteSpace: 'nowrap' },
+        '& thead th': { textAlign: 'left', fontWeight: 650, color: eudi.muted, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.04em', bgcolor: 'rgba(70, 81, 222, 0.05)', px: 1.5, py: 1, borderBottom: 1, borderColor: eudi.hairline, whiteSpace: 'nowrap' },
         '& tbody td': { px: 1.5, py: 1, borderBottom: 1, borderColor: 'rgba(18, 24, 51, 0.06)', verticalAlign: 'top' },
         '& tbody tr:last-child td': { borderBottom: 0 },
         '& tbody tr': { transition: 'background-color 140ms ease' },
@@ -63,4 +63,4 @@ export const NexoraMarkdown = memo(function NexoraMarkdown({ children }) {
   );
 });
 
-export default NexoraMarkdown;
+export default EudiMarkdown;

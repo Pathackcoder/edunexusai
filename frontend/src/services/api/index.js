@@ -24,6 +24,6 @@ export { contentApi, studioApi } from './cmsApi.js';
 export { ssoApi, SSO_ERROR_MESSAGES } from './ssoApi.js';
 export { chatApi } from './chatApi.js';
 export { analyticsApi } from './analyticsApi.js';
-export { nexoraApi } from './nexoraApi.js';
+export { eudiApi } from './eudiApi.js';
 export { viewAsApi } from './viewAsApi.js';
 export { searchApi } from './searchApi.js';

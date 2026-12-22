@@ -1,11 +1,13 @@
-# Nexora — Technical Manual
+# EUDI — Technical Manual
 
-How Nexora, the AI workspace in EdunexusAI, works behind the scenes. Every statement here was checked against the
+> **Name:** the assistant was called Nexora before it was renamed EUDI. Server-side identifiers keep the old name so that nothing stored or configured changes: the API path `/api/v1/nexora`, the backend module `backend/src/modules/nexora`, the `NEXORA_*` settings, the `nexora_*` tables and Prisma models, audit action codes, the `[nexora]` log prefix and the analytics page keys `nexora.*`.
+
+How EUDI, the AI workspace in EdunexusAI, works behind the scenes. Every statement here was checked against the
 source code on branch `feature/nexora` (verified 2026-11-13). Where the code does less than the product idea, this
 document describes the code.
 
 > **Status at the time of writing**
-> - All Nexora code is **local and uncommitted** on `feature/nexora`. Nothing has been deployed.
+> - All EUDI code is **local and uncommitted** on `feature/nexora`. Nothing has been deployed.
 > - The Claude API key is configured locally, but every live model call fails with *"Your credit balance is too low"*.
 >   **No conversation with the real model has been verified end to end.** Tools were verified against real local data
 >   (CampusCore, MoodleCloud, the dev database) and the UI was verified with a scripted stand-in for the model.
@@ -37,8 +39,8 @@ Status labels used throughout: **Implemented** (in the code and tested), **Parti
 
 ### Purpose
 
-Nexora is a conversational workspace at `/nexora`, opened from the **Nexora** button in the portal header. Students,
-faculty and administrators ask questions in plain language. Nexora answers from the institution's real systems:
+EUDI is a conversational workspace at `/eudi` (the former address `/nexora` redirects there), opened from the **EUDI** button in the portal header. Students,
+faculty and administrators ask questions in plain language. EUDI answers from the institution's real systems:
 - **CampusCore SIS:** academic records, schedules, rosters and the calendar.
 - **Moodle:** coursework and submissions.
 - **The EdunexusAI portal database:** messages, tickets, advising, notifications, announcements and analytics.
@@ -51,9 +53,9 @@ actions run only after the person presses **Confirm** on a preview card.
 ```
 Browser (React)                                    EdunexusAI API (Express)                    External
 ──────────────                                     ────────────────────────                    ────────
-Header "Nexora" toggle ─┐
-NexoraPage ─────────────┼── REST  /api/v1/nexora/* ──► nexoraRoutes.js (requireAuth)
-nexoraApi.streamMessage ┘── POST …/messages (SSE) ──►   └► orchestrator.streamTurn ──────────► Claude API
+Header "EUDI" toggle ─┐
+EudiPage ─────────────┼── REST  /api/v1/nexora/* ──► nexoraRoutes.js (requireAuth)
+eudiApi.streamMessage ┘── POST …/messages (SSE) ──►   └► orchestrator.streamTurn ──────────► Claude API
                                                               │  provider: anthropicProvider     (Anthropic SDK,
                                                               │  tool loop ◄──────────────────┘   streaming)
                                                               ▼
@@ -89,65 +91,65 @@ persona only decides which tools a session may use.
 
 ## 2. Frontend
 
-React 18, MUI 6, React Router 6 (`BrowserRouter`). All Nexora UI code is under `frontend/src`.
+React 18, MUI 6, React Router 6 (`BrowserRouter`). All EUDI UI code is under `frontend/src`.
 
 ### Files
 
 | File | Role |
 | --- | --- |
-| `App.jsx` | Route `nexora/:conversationId?`, lazy-loaded with `lazy(lazyNexoraPage)`. A single route with an optional segment, so moving from `/nexora` to `/nexora/<id>` mid-stream does not remount the page. |
-| `layouts/Header.jsx` | The Nexora pill button, which works as a **toggle**: it calls `toggle()` from `useNexoraSession()`. Its accessible name is "Open Nexora" or "Close Nexora". Hovering or focusing it preloads the page chunk. |
-| `layouts/AppLayout.jsx` | Wraps the shell in `NexoraSessionProvider`. Folds the sidebar while Nexora opens and is shown, plays the exit animations, makes the Nexora route full-bleed, and hides the floating assistant dock inside Nexora. |
-| `components/nexora/NexoraSession.jsx` | The open/close state machine (`idle`, `opening`, `closing`), return-to-page logic and scroll restoration. Also exports `loadNexoraPage` (preload) and `lazyNexoraPage` (the `React.lazy` factory). |
-| `components/nexora/nexoraReturn.js` | Pure functions for the return target: validation, `backDelta`, and `sessionStorage` read/write. Unit-tested in `frontend/tests/nexoraReturn.test.mjs`. |
-| `pages/nexora/NexoraPage.jsx` | The workspace: conversation rail (desktop) or drawer (mobile), empty-state greeting with suggestions, thread, docked composer, delete dialog and close button. |
-| `components/nexora/Composer.jsx` | Auto-growing text area. Enter sends, Shift+Enter adds a new line, Esc stops a response. Maximum 4,000 characters. |
-| `components/nexora/ActionCard.jsx` | The preview card: fields, body, Confirm and Cancel, plus its status (pending, executed, failed, cancelled, expired). |
-| `components/nexora/MessageParts.jsx` | `ToolTrail` (tool chips), `TypingIndicator`, `SlotPicker` (advising slots) and `EventNote` (outcomes of confirmed or cancelled actions). |
-| `components/nexora/NexoraMarkdown.jsx` | `react-markdown` + `remark-gfm` with safe link handling and styled tables. |
-| `components/nexora/ConversationRail.jsx` | Conversation history grouped by date, with delete. |
-| `components/nexora/NexoraMark.jsx`, `nexoraStyle.js` | The logo mark, visual tokens, keyframes, and the reduced-motion style block and helper. |
-| `services/api/nexoraApi.js` | The REST calls plus `streamMessage`, which reads SSE over `fetch` and refreshes an expired token once. |
-| `components/common/Breadcrumbs.jsx` | Label `nexora: 'Nexora'`. |
+| `App.jsx` | Route `eudi/:conversationId?`, lazy-loaded with `lazy(lazyEudiPage)`. A single route with an optional segment, so moving from `/eudi` to `/eudi/<id>` mid-stream does not remount the page. |
+| `layouts/Header.jsx` | The EUDI pill button, which works as a **toggle**: it calls `toggle()` from `useEudiSession()`. Its accessible name is "Open EUDI" or "Close EUDI". Hovering or focusing it preloads the page chunk. |
+| `layouts/AppLayout.jsx` | Wraps the shell in `EudiSessionProvider`. Folds the sidebar while EUDI opens and is shown, plays the exit animations, makes the EUDI route full-bleed, and hides the floating assistant dock inside EUDI. |
+| `components/eudi/EudiSession.jsx` | The open/close state machine (`idle`, `opening`, `closing`), return-to-page logic and scroll restoration. Also exports `loadEudiPage` (preload) and `lazyEudiPage` (the `React.lazy` factory). |
+| `components/eudi/eudiReturn.js` | Pure functions for the return target: validation, `backDelta`, and `sessionStorage` read/write. Unit-tested in `frontend/tests/eudiReturn.test.mjs`. |
+| `pages/eudi/EudiPage.jsx` | The workspace: conversation rail (desktop) or drawer (mobile), empty-state greeting with suggestions, thread, docked composer, delete dialog and close button. |
+| `components/eudi/Composer.jsx` | Auto-growing text area. Enter sends, Shift+Enter adds a new line, Esc stops a response. Maximum 4,000 characters. |
+| `components/eudi/ActionCard.jsx` | The preview card: fields, body, Confirm and Cancel, plus its status (pending, executed, failed, cancelled, expired). |
+| `components/eudi/MessageParts.jsx` | `ToolTrail` (tool chips), `TypingIndicator`, `SlotPicker` (advising slots) and `EventNote` (outcomes of confirmed or cancelled actions). |
+| `components/eudi/EudiMarkdown.jsx` | `react-markdown` + `remark-gfm` with safe link handling and styled tables. |
+| `components/eudi/ConversationRail.jsx` | Conversation history grouped by date, with delete. |
+| `components/eudi/EudiMark.jsx`, `eudiStyle.js` | The logo mark, visual tokens, keyframes, and the reduced-motion style block and helper. |
+| `services/api/eudiApi.js` | The REST calls plus `streamMessage`, which reads SSE over `fetch` and refreshes an expired token once. |
+| `components/common/Breadcrumbs.jsx` | Label `eudi: 'EUDI'`. |
 | `shared/analyticsCatalog.js` | Page keys `nexora.workspace` and `nexora.conversation`. The portal analytics route-coverage test requires them. They record page visits only, never message content. |
 
 ### UI flow
 
-1. **Opening.** The person clicks **Nexora** in the header.
-   1. `NexoraSession.open()` records the current location as the return target: path, query, hash, router `state`,
+1. **Opening.** The person clicks **EUDI** in the header.
+   1. `EudiSession.open()` records the current location as the return target: path, query, hash, router `state`,
       history index and key, and `window.scrollY`. It is stored in memory and in `sessionStorage` under
-      `enx.nexora.returnTo`.
+      `enx.eudi.returnTo`.
    2. Phase becomes `opening`.
    3. `AppLayout` folds the sidebar to its icon rail using the existing width spring, while the current page fades
-      out (`enxNexoraPageOut`, 180 ms).
-   4. The Nexora chunk loads during the fade.
-   5. Then the router navigates to `/nexora` and the workspace plays its entrance (`nxWorkspaceIn`, 420 ms).
+      out (`enxEudiPageOut`, 180 ms).
+   4. The EUDI chunk loads during the fade.
+   5. Then the router navigates to `/eudi` and the workspace plays its entrance (`nxWorkspaceIn`, 420 ms).
    6. The saved sidebar preference (`localStorage` key `enx.sidebar.collapsed`) is **not** changed.
-2. **Inside Nexora.**
-   - The sidebar stays folded. If the person expands it here, the expansion lasts only until Nexora closes and is
+2. **Inside EUDI.**
+   - The sidebar stays folded. If the person expands it here, the expansion lasts only until EUDI closes and is
      never saved.
-   - Starting a conversation calls `POST /conversations` and navigates to `/nexora/<id>`.
+   - Starting a conversation calls `POST /conversations` and navigates to `/eudi/<id>`.
    - Messages stream in. Action cards and slot pickers appear inside the answer.
-3. **Closing.** The person clicks **Nexora** again, or the ✕ in the workspace.
+3. **Closing.** The person clicks **EUDI** again, or the ✕ in the workspace.
    1. Phase becomes `closing`.
-   2. The sidebar returns to its previous state, from the untouched preference, while Nexora fades out
-      (`enxNexoraOut`, 220 ms).
+   2. The sidebar returns to its previous state, from the untouched preference, while EUDI fades out
+      (`enxEudiOut`, 220 ms).
    3. Navigation then goes back to the return target:
-      - If the target's history entry is behind the current one, Nexora steps back with `navigate(-n)`. The landing
-        entry's key is verified; if it does not match, Nexora navigates to the path with `replace`.
+      - If the target's history entry is behind the current one, EUDI steps back with `navigate(-n)`. The landing
+        entry's key is verified; if it does not match, EUDI navigates to the path with `replace`.
       - Otherwise it navigates to the stored path with its router `state`.
    4. Window scroll is restored, retrying each frame for up to 4 s while the page's data loads. Restoration stops as
       soon as the person scrolls, taps or types.
    5. Opening and closing repeatedly does not add history entries.
 4. **Other exits.**
-   - **Browser Back** or a sidebar link also leave Nexora. The sidebar returns to its saved state automatically,
+   - **Browser Back** or a sidebar link also leave EUDI. The sidebar returns to its saved state automatically,
      because the fold is derived from the route.
-   - **Direct visits** to `/nexora` with no recorded page close to `/dashboard`.
-   - **After a reload** inside Nexora, the return target comes from `sessionStorage`.
+   - **Direct visits** to `/eudi` with no recorded page close to `/dashboard`.
+   - **After a reload** inside EUDI, the return target comes from `sessionStorage`.
 5. **Reduced motion.** When `prefers-reduced-motion: reduce` is set:
    - the exit animations are skipped and the switch happens as soon as the chunk is ready;
    - the sidebar width changes without animating;
-   - all Nexora animations are disabled through `reducedMotion` in `nexoraStyle.js`.
+   - all EUDI animations are disabled through `reducedMotion` in `eudiStyle.js`.
 
 Component-internal state of the page being left (for example an unsaved form) is **not** preserved, because that page
 unmounts. This is the same as any other navigation in the portal. Route, query, hash, router state, scroll position and
@@ -155,15 +157,15 @@ sidebar state are preserved.
 
 ### State management
 
-Nexora uses local component state; there is no global store.
+EUDI uses local component state; there is no global store.
 
-- **`NexoraPage`:**
+- **`EudiPage`:**
   - `conversations` (rail), `messages` (thread), `streaming` (the in-progress draft: `{content, tools, blocks}`),
     `threadLoading` and `toDelete`;
-  - session data from `useApiQuery(() => nexoraApi.session())`;
+  - session data from `useApiQuery(() => eudiApi.session())`;
   - an `AbortController` per turn. Pressing Stop, or leaving the page, aborts it.
-- **`NexoraSessionProvider`:** phase, return target and scroll capture.
-- **`AppLayout`:** `nexoraFold` (derived from the route and phase) and a transient `nexoraExpanded` flag.
+- **`EudiSessionProvider`:** phase, return target and scroll capture.
+- **`AppLayout`:** `eudiFold` (derived from the route and phase) and a transient `eudiExpanded` flag.
 
 ### Communication with the backend
 
@@ -171,7 +173,7 @@ All requests go to `/api/v1/nexora`, with the portal's bearer access token.
 
 - **Plain REST** goes through `apiClient`: session, conversation CRUD, confirm and cancel.
 - **A message** is `POST /conversations/:id/messages`, answered as `text/event-stream`. `EventSource` cannot POST or
-  send headers, so `nexoraApi.streamMessage` reads the body with `fetch` and a `ReadableStream` and parses
+  send headers, so `eudiApi.streamMessage` reads the body with `fetch` and a `ReadableStream` and parses
   `event:` / `data:` frames. Events:
 
 | Event | Data | UI effect |
@@ -235,7 +237,7 @@ All under `/api/v1/nexora`. All require a valid access token.
    - zod validates the body with `.strict()`, so unknown fields are rejected.
 3. **Ownership.** `ownConversation` checks that the conversation belongs to this tenant and user; otherwise 404.
 4. **`streamTurn`:**
-   1. Returns 503 if Nexora is disabled or unconfigured. Returns 409 if a turn is already running in this
+   1. Returns 503 if EUDI is disabled or unconfigured. Returns 409 if a turn is already running in this
       conversation (the guard is in-memory, per process) or the conversation has 120 messages.
    2. Loads the last 30 messages and builds the text-only history.
    3. Stores the user message. The first message also sets the conversation title (first 70 characters).
@@ -246,7 +248,7 @@ All under `/api/v1/nexora`. All require a valid access token.
    7. Stores the assistant message with status `COMPLETE`, `INTERRUPTED` (stopped after some text) or `ERROR`, plus
       its persisted blocks and its tool activity (names and outcomes only).
    8. Sends `done` or `error` and ends the stream.
-5. **Disconnect.** If the client disconnects (Stop, tab closed, Nexora closed), `res.on('close')` aborts the provider
+5. **Disconnect.** If the client disconnects (Stop, tab closed, EUDI closed), `res.on('close')` aborts the provider
    request.
 
 ### Claude SDK integration
@@ -321,7 +323,7 @@ All tool results of one round are sent back in a single `user` message. Tools in
 - Text from separate rounds is joined with a blank line.
 - On `refusal` with no text, a fixed polite sentence is shown. On `max_tokens`, a note asks the person to continue
   or narrow the question.
-- **Stored:** the user text, Nexora's reply text, action references (`{type:'action', actionId, title}`), slot pickers
+- **Stored:** the user text, EUDI's reply text, action references (`{type:'action', actionId, title}`), slot pickers
   and tool activity (`[{name, outcome}]` where outcome is `ok`, `proposed`, `denied`, `invalid` or `error`).
 - **Not stored:** raw tool results, the prompts sent to Claude, model thinking, credentials.
 
@@ -347,13 +349,13 @@ All tool results of one round are sent back in a single `user` message. Tools in
 
 ## 5. Tools and integrations
 
-Nexora has **no integration code of its own**. Every tool calls a service the portal screens already use, so it
+EUDI has **no integration code of its own**. Every tool calls a service the portal screens already use, so it
 inherits their data sources, caching and checks.
 
 | System | Reached through | Configured by |
 | --- | --- | --- |
 | CampusCore SIS | `backend/src/modules/sis/sisService.js` (CampusCore REST, OAuth client credentials) | `SIS_PROVIDER`, `CAMPUSCORE_BASE_URL`, `CAMPUSCORE_CLIENT_ID`, `CAMPUSCORE_CLIENT_SECRET`, `SIS_TENANT_KEY` |
-| Moodle | `backend/src/modules/lms/moodleService.js` (Moodle web services; reads only in every Nexora path) | `MOODLE_BASE_URL`, `MOODLE_TOKEN` and related settings |
+| Moodle | `backend/src/modules/lms/moodleService.js` (Moodle web services; reads only in every EUDI path) | `MOODLE_BASE_URL`, `MOODLE_TOKEN` and related settings |
 | Strapi CMS (campus news) | `backend/src/modules/cms/cmsService.js` → `publishedAnnouncements` | `CMS_URL`, `CMS_API_TOKEN` |
 | Portal database | Module services via Prisma (chat, workflows, success/advising, notifications, profile, campus, finance, dashboard, analytics) | `DATABASE_URL` |
 | Realtime | `chat/chatSocket.js` `publishMessage` (new DMs) and the broadcast service's urgent signal | existing Socket.IO setup |
@@ -421,7 +423,7 @@ linked student profile (`requiresStudent`) or faculty profile (`requiresFaculty`
 | `find_students_with_registration_holds` | read | `sis.searchStudents` over active students (up to 10 pages × 100). CampusCore reports *that* a hold exists, not its reason |
 | `summarize_support_queue` | read | `adminListTickets` (`support_tickets`), `adminListRequests` (`service_requests`) |
 | `get_portal_usage_report` | read | Requires the `analytics.view` grant in `user_permissions`; then `analytics/reportService` (overview, pages or features). Aggregates only |
-| `find_inactive_lms_students` | read | `moodle.studentCourseAccess` (added for Nexora; read-only). Returns "unavailable" when Moodle does not report last-access times, which is the case for the current MoodleCloud site |
+| `find_inactive_lms_students` | read | `moodle.studentCourseAccess` (added for EUDI; read-only). Returns "unavailable" when Moodle does not report last-access times, which is the case for the current MoodleCloud site |
 | `list_announcement_audiences` | read | Distinct departments and programs from `student_profiles` / `faculty_profiles` |
 | `send_campus_announcement` | action | Prepare: `broadcastService.resolveAudience` (the recipient count is shown). Execute: `saveBroadcast({ action: 'SEND', channels: ['IN_APP'] })` |
 
@@ -478,9 +480,9 @@ A person with several roles gets the union of their sets.
 
 ## 7. Database impact
 
-### Nexora's own tables
+### EUDI's own tables
 
-Nexora **has its own tables**, created by migration `backend/prisma/migrations/20261112120000_nexora/migration.sql`.
+EUDI **has its own tables**, created by migration `backend/prisma/migrations/20261112120000_nexora/migration.sql`.
 The migration is purely additive: one enum, three tables, indexes and foreign keys. No existing table or column is
 altered.
 
@@ -496,7 +498,7 @@ tenant is deleted.
 
 ### Audit records
 
-Nexora writes to the existing `audit_logs` table through `recordAudit`:
+EUDI writes to the existing `audit_logs` table through `recordAudit`:
 
 | `action` | When |
 | --- | --- |
@@ -510,7 +512,7 @@ Nexora writes to the existing `audit_logs` table through `recordAudit`:
 | Area | Tables |
 | --- | --- |
 | Session and auth (every request) | `users`, `student_profiles`, `faculty_profiles`, roles, and the tables `authenticateAccessToken` reads |
-| Nexora | `nexora_conversations`, `nexora_messages`, `nexora_actions`, `tenants` (time zone) |
+| EUDI | `nexora_conversations`, `nexora_messages`, `nexora_actions`, `tenants` (time zone) |
 | Shared tools | `directory_profiles`, `faq_items`, `support_tickets`, `service_requests`, `notifications`, `advising_appointments`, `advising_slots`, `users`, `user_permissions`, `courses` |
 | Student tools | `tuition_accounts`, `advising_slots`, `advising_appointments`, `users`, `external_identities` (identity links), `integrations`, `courses` (Moodle course mapping) |
 | Faculty tools | `student_profiles` (audience matching), `directory_profiles`, `advising_slots`, `external_identities`, `integrations`, `courses` |
@@ -535,24 +537,24 @@ These writes only happen after **Confirm**; see [§8](#8-data-modification).
 Any CampusCore read resolves the caller's identity through `sisService.resolveIdentity`, which calls `syncMirror`.
 When the CampusCore link differs from the local mirror, `syncMirror` deletes and recreates the caller's own row in
 `external_identities`. This is the same thing that happens when the person opens any CampusCore-backed portal screen;
-it is not specific to Nexora. No other read path used by Nexora writes to the database. The Moodle read paths
+it is not specific to EUDI. No other read path used by EUDI writes to the database. The Moodle read paths
 (`myAssignments`, `myTeaching`, `teachingCourse`, `assignmentSubmissions`, `studentCourseAccess`) contain no Prisma
 writes and no provisioning.
 
 ### Runtime operations vs code and schema changes
 
-- **At runtime Nexora never changes code or schema.**
+- **At runtime EUDI never changes code or schema.**
   - It runs no migrations, issues no DDL and executes no raw SQL.
   - The model has no database, SQL, shell or file access.
   - It can only call the registered tools, which call Prisma-based services.
 - **Runtime effects are ordinary row reads and writes:**
-  - Nexora's own three tables;
+  - EUDI's own three tables;
   - `audit_logs`;
   - the business tables listed above, after confirmation;
   - the identity mirror noted above.
 - **The schema change** was a one-time developer migration (`20261112120000_nexora`). It is applied locally to the
   dev and test databases only, and must be applied deliberately in each environment (see [§12](#12-deployment)).
-- **Code changes Nexora required** in existing modules, at development time:
+- **Code changes EUDI required** in existing modules, at development time:
   - `moodleService.studentCourseAccess` (new, read-only);
   - the route mount in `routes/index.js`;
   - the Prisma schema relations on `Tenant` and `User`;
@@ -563,7 +565,7 @@ writes and no provisioning.
 
 ## 8. Data modification
 
-### Can Nexora modify real portal data?
+### Can EUDI modify real portal data?
 
 **Yes, but only through the seven action tools, and only after the person confirms each one.** The model can prepare
 an action; it cannot execute one. Execution is triggered solely by `POST /api/v1/nexora/actions/:id/confirm` from
@@ -583,7 +585,7 @@ the signed-in owner of the proposal.
 | Write to Moodle | **No** | All Moodle calls are reads |
 | Publish CMS (Strapi) content | **No** | Read-only |
 | Email or SMS | **No** | Only the in-app channel |
-| Delete portal records | **No** (except the user's own Nexora conversations) | — |
+| Delete portal records | **No** (except the user's own EUDI conversations) | — |
 | Change roles or permissions, or users' accounts | **No** | — |
 
 ### Read-only vs write operations
@@ -648,11 +650,11 @@ Only `CLAUDE_API_KEY` is required. Everything else has a default in `backend/src
 | `NEXORA_ACTION_TTL_MINUTES` | 30 | 1–1440 | Time to confirm a proposal |
 | `NEXORA_TURNS_PER_MINUTE` | 12 | 1–600 | Per-user turn rate limit |
 
-Nexora also depends on the existing integration settings (`SIS_*` / `CAMPUSCORE_*`, `MOODLE_*`, `CMS_*`,
-`DATABASE_URL`). Nexora never needs Moodle writes, so `MOODLE_WRITES_ENABLED` can stay `false`.
+EUDI also depends on the existing integration settings (`SIS_*` / `CAMPUSCORE_*`, `MOODLE_*`, `CMS_*`,
+`DATABASE_URL`). EUDI never needs Moodle writes, so `MOODLE_WRITES_ENABLED` can stay `false`.
 
 > `backend/.env.example` does **not** list the `NEXORA_*` / `CLAUDE_API_KEY` variables yet. The file had unrelated
-> uncommitted changes, so it was deliberately left alone. Add them when Nexora is committed.
+> uncommitted changes, so it was deliberately left alone. Add them when EUDI is committed.
 
 ### Dependencies added
 
@@ -672,7 +674,7 @@ Nexora also depends on the existing integration settings (`SIS_*` / `CAMPUSCORE_
 | **Authentication** | Every route uses `requireAuth`. SSE requests send the same bearer token, and an expired token is refreshed once by the client |
 | **Authorization** | Server-side tool list per session, a re-check on every call (`denialReason`), and service-level ownership checks. The model's output is never trusted for identity, role or tenant |
 | **No direct data access** | The model cannot run SQL, query Prisma, call arbitrary URLs or read files. It can only call the 38 registered tools, whose inputs are strict zod schemas |
-| **Tenant isolation** | All Nexora queries filter by `tenantId` (and `userId`). Services filter by `auth.tenantId`. Cross-tenant ids resolve as 404 |
+| **Tenant isolation** | All EUDI queries filter by `tenantId` (and `userId`). Services filter by `auth.tenantId`. Cross-tenant ids resolve as 404 |
 | **Prompt-injection defence** | Tool results are wrapped and labelled "data, not instructions". The system prompt tells the model to ignore instructions in tool results, messages and records. Event messages are prefixed "[Portal update, not written by the user]". **Most importantly**, an injected instruction cannot cause a write: writes need a server-checked, human-confirmed action, and identity cannot be supplied by the model |
 | **Write safety** | Preview, explicit Confirm, expiry, atomic claim, service re-validation, audit trail, and success reported only on a confirmed outcome |
 | **Sensitive student data** | Raw tool results (grades, rosters, records) are **not** persisted; only the text the person saw is stored. Tool activity stores names and outcomes, never arguments or results. Conversations are private to their owner. Analytics tools return aggregates and need `analytics.view`. People Search exposes only directory-visible fields |
@@ -695,14 +697,14 @@ These are the `ProviderError.kind` values shown to the user.
 
 | Kind | Typical cause | What the user sees | Retry button | Fix |
 | --- | --- | --- | --- | --- |
-| `ACCOUNT` | Anthropic **credit balance too low** (a 400 whose message mentions "credit balance") | "Nexora is unavailable: its AI service account needs attention from an administrator." | No | Add credits or billing in the Anthropic Console. No code change or restart needed |
+| `ACCOUNT` | Anthropic **credit balance too low** (a 400 whose message mentions "credit balance") | "EUDI is unavailable: its AI service account needs attention from an administrator." | No | Add credits or billing in the Anthropic Console. No code change or restart needed |
 | `NOT_CONFIGURED` | Invalid or revoked key (401/403) | "…not connected to its AI service… check its configuration." | No | Fix `CLAUDE_API_KEY`, then restart the API |
 | `RATE_LIMITED` | Anthropic 429 after SDK retries | "…handling a lot of requests…" | Yes | Wait; consider higher API limits or a lower `NEXORA_TURNS_PER_MINUTE` |
-| `OVERLOADED` | Anthropic 5xx after SDK retries | "The AI service behind Nexora is busy…" | Yes | Transient |
-| `TIMEOUT` | No response within `NEXORA_TIMEOUT_MS` | "Nexora took too long to answer." | Yes | Raise the timeout, or lower effort or max tokens |
+| `OVERLOADED` | Anthropic 5xx after SDK retries | "The AI service behind EUDI is busy…" | Yes | Transient |
+| `TIMEOUT` | No response within `NEXORA_TIMEOUT_MS` | "EUDI took too long to answer." | Yes | Raise the timeout, or lower effort or max tokens |
 | `UNREACHABLE` | Network or DNS failure to the API, or an unexpected error | "…cannot reach its AI service…" | Yes | Check outbound HTTPS to `api.anthropic.com` |
-| `BAD_REQUEST` | The API rejected the request (for example a wrong model name) | "Nexora could not process that request…" | No | Check the `reason` in the log (`NEXORA_MODEL`, beta header availability) |
-| `ABORTED` | The person pressed Stop, closed the tab or closed Nexora | The partial answer is kept (`INTERRUPTED`) | — | — |
+| `BAD_REQUEST` | The API rejected the request (for example a wrong model name) | "EUDI could not process that request…" | No | Check the `reason` in the log (`NEXORA_MODEL`, beta header availability) |
+| `ABORTED` | The person pressed Stop, closed the tab or closed EUDI | The partial answer is kept (`INTERRUPTED`) | — | — |
 
 A failed turn is stored with status `ERROR` and excluded from the history replayed to the model.
 
@@ -715,11 +717,11 @@ A failed turn is stored with status `ERROR` and excluded from the history replay
 | 404 | A conversation or action that is not the caller's (or does not exist) |
 | 409 | A turn already running in the conversation; the conversation is full (`CONVERSATION_FULL`); an action already handled, being handled or expired |
 | 429 | Per-user turn limit exceeded |
-| 503 | Nexora switched off (`NEXORA_ENABLED=false`) or not configured (no key) |
+| 503 | EUDI switched off (`NEXORA_ENABLED=false`) or not configured (no key) |
 
 ### Debugging guide
 
-1. **Is Nexora configured?** As an admin, call `GET /api/v1/nexora/session`. `available: false` comes with an
+1. **Is EUDI configured?** As an admin, call `GET /api/v1/nexora/session`. `available: false` comes with an
    `unavailableReason` naming the missing variable.
 2. **API logs** (prefix `[nexora]`):
    - `model request failed {kind, status, requestId, reason}`: the provider failure. `reason` holds Anthropic's
@@ -738,7 +740,7 @@ A failed turn is stored with status `ERROR` and excluded from the history replay
    ```
 4. **Action state:** `SELECT tool, status, "errorMessage", "expiresAt", "decidedAt" FROM nexora_actions ORDER BY "createdAt" DESC LIMIT 20;`
 5. **A tool says "unavailable"** even though the model works: check the underlying integration (CampusCore health,
-   Moodle token or capabilities, Strapi `CMS_URL`). Nexora reports the integration's own state rather than failing.
+   Moodle token or capabilities, Strapi `CMS_URL`). EUDI reports the integration's own state rather than failing.
 6. **The stream never arrives, or arrives all at once:** a proxy is buffering. See SSE in [§12](#12-deployment).
 7. **Local test without credits:** the test suite and the UI walkthrough use `setProviderForTests()` with a scripted
    provider. Production code never calls it.
@@ -809,9 +811,9 @@ or move both to a shared store before relying on them.
 
 ### Post-deploy checks
 
-1. Sign in as each persona and open Nexora.
+1. Sign in as each persona and open EUDI.
    - The sidebar folds and the suggestions match the persona.
-   - Clicking Nexora again returns to the previous page.
+   - Clicking EUDI again returns to the previous page.
 2. Ask a read question, for example "What classes do I have today?". The answer should stream, and the log should show
    `[nexora] turn complete`.
 3. Prepare an action and **Cancel** it. Check that `NEXORA_ACTION_CANCELLED` is in `audit_logs`.
@@ -821,7 +823,7 @@ or move both to a shared store before relying on them.
 
 - Set `NEXORA_ENABLED=false` and restart the API. Every turn then returns 503 and the workspace shows "unavailable".
 - The header button stays visible; removing it needs a frontend deploy.
-- The three Nexora tables can stay in place; nothing else depends on them.
+- The three EUDI tables can stay in place; nothing else depends on them.
 
 ---
 
@@ -851,7 +853,7 @@ or move both to a shared store before relying on them.
 
 - Any write to CampusCore, Moodle or the CMS; grade, registration or finance changes; payments.
 - Booking meetings between colleagues (advising booking is student-only).
-- Email or SMS delivery from Nexora.
+- Email or SMS delivery from EUDI.
 - File attachments, voice, web search.
 - Conversation retention or cleanup; a shared-store rate limit for multi-instance deployments.
 
@@ -861,10 +863,10 @@ or move both to a shared store before relying on them.
 | --- | --- |
 | `backend/tests/nexora.test.js` (scripted provider; test database) | 17 / 17 pass. Covers: session and persona tools; switched-off 503; streaming and persistence with no tool results stored; history replay; privacy (404 for others); provider errors kept out of history; role denial with audit; unknown tool; strict arguments; no student id accepted; preview → confirm executes once as the sender → 409; cancel; expiry; booking re-check at confirm; admin announcement only on confirm; analytics permission gate |
 | Full backend suite (last full run, 2026-11-12) | 505 tests: 496 pass, 0 fail, 9 skipped |
-| `frontend/tests/*.test.mjs` | 139 / 139 pass, including `nexoraReturn.test.mjs` (return-target validation and history-step logic) |
+| `frontend/tests/*.test.mjs` | 139 / 139 pass, including `eudiReturn.test.mjs` (return-target validation and history-step logic) |
 | Frontend lint (`npm run lint`) and build | Clean |
-| Headless Chrome walkthrough (test database, scripted provider) | Open and close from a scrolled page with query, hash and router state: the route, state, scroll and sidebar are restored, history does not grow, no loading flash or empty frame, the sidebar animates smoothly; 4 extra cycles stay consistent; a double click opens once; the ✕ button, browser Back and sidebar links behave the same; a collapsed sidebar stays collapsed and expansion inside Nexora is not saved; reload inside Nexora then close; reduced motion switches without animation; direct visit closes to the dashboard; tablet and mobile with no horizontal overflow; no console errors |
+| Headless Chrome walkthrough (test database, scripted provider) | Open and close from a scrolled page with query, hash and router state: the route, state, scroll and sidebar are restored, history does not grow, no loading flash or empty frame, the sidebar animates smoothly; 4 extra cycles stay consistent; a double click opens once; the ✕ button, browser Back and sidebar links behave the same; a collapsed sidebar stays collapsed and expansion inside EUDI is not saved; reload inside EUDI then close; reduced motion switches without animation; direct visit closes to the dashboard; tablet and mobile with no horizontal overflow; no console errors |
 | Real-data tool checks (dev DB, CampusCore, MoodleCloud; read-only, 2026-11-12) | Student, faculty and admin tools returned correct live data; cross-persona tools were refused |
 | Live Claude conversation | **Not run.** Blocked by the Anthropic credit balance |
 
-See also `docs/nexora.md` (short engineering overview).
+See also `docs/eudi.md` (short engineering overview).

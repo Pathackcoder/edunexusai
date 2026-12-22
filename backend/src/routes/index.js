@@ -92,7 +92,7 @@ apiV1.use('/planning', planningRoutes);
 apiV1.use('/career', careerRoutes);
 apiV1.use('/calendar-sync', calendarSyncRoutes);
 apiV1.use('/assistant', assistantRoutes);
-// Nexora: the AI workspace (one shared tool layer for every persona; actions run only on the person's confirmation)
+// EUDI: the AI workspace (one shared tool layer for every persona; actions run only on the person's confirmation)
 apiV1.use('/nexora', nexoraRoutes);
 
 // Persona-specific

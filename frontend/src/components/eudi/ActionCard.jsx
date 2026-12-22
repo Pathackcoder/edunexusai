@@ -14,7 +14,7 @@ import EventBusyRoundedIcon from '@mui/icons-material/EventBusyRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import ErrorRoundedIcon from '@mui/icons-material/ErrorRounded';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
-import { nexora } from './nexoraStyle';
+import { eudi } from './eudiStyle';
 
 const ICONS = {
   message: SendRoundedIcon,
@@ -65,7 +65,7 @@ export function ActionCard({ action, onDecide }) {
         position: 'relative',
         borderRadius: 4,
         p: '1px',
-        background: pending ? nexora.spectrum : 'linear-gradient(0deg, rgba(18,24,51,0.08), rgba(18,24,51,0.08))',
+        background: pending ? eudi.spectrum : 'linear-gradient(0deg, rgba(18,24,51,0.08), rgba(18,24,51,0.08))',
         boxShadow: pending ? '0 18px 40px -26px rgba(70, 81, 222, 0.65)' : 'none',
         animation: 'nxFadeUp 340ms ease both',
         transition: 'box-shadow 240ms ease',
@@ -73,7 +73,7 @@ export function ActionCard({ action, onDecide }) {
     >
       <Box sx={{ borderRadius: 'inherit', bgcolor: 'background.paper', p: { xs: 1.75, sm: 2.25 } }}>
         <Stack direction="row" spacing={1.5} alignItems="flex-start">
-          <Box sx={{ width: 40, height: 40, borderRadius: 3, display: 'grid', placeItems: 'center', flexShrink: 0, color: '#fff', background: danger ? 'linear-gradient(135deg, #E25555, #B42C2C)' : nexora.gradient, boxShadow: '0 8px 18px -10px rgba(70,81,222,0.8)' }}>
+          <Box sx={{ width: 40, height: 40, borderRadius: 3, display: 'grid', placeItems: 'center', flexShrink: 0, color: '#fff', background: danger ? 'linear-gradient(135deg, #E25555, #B42C2C)' : eudi.gradient, boxShadow: '0 8px 18px -10px rgba(70,81,222,0.8)' }}>
             <Icon sx={{ fontSize: 20 }} />
           </Box>
           <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -90,14 +90,14 @@ export function ActionCard({ action, onDecide }) {
         <Box component="dl" sx={{ m: 0, mt: 1.75, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '120px 1fr' }, columnGap: 2, rowGap: { xs: 0.25, sm: 0.85 } }}>
           {preview.fields?.map((field) => (
             <React.Fragment key={field.label}>
-              <Typography component="dt" variant="caption" sx={{ color: nexora.muted, fontWeight: 600, pt: { sm: '2px' }, mt: { xs: 0.75, sm: 0 } }}>{field.label}</Typography>
+              <Typography component="dt" variant="caption" sx={{ color: eudi.muted, fontWeight: 600, pt: { sm: '2px' }, mt: { xs: 0.75, sm: 0 } }}>{field.label}</Typography>
               <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 550, wordBreak: 'break-word' }}>{field.value}</Typography>
             </React.Fragment>
           ))}
         </Box>
 
         {preview.body && (
-          <Box sx={{ mt: 1.75, p: 1.5, borderRadius: 3, bgcolor: 'rgba(70, 81, 222, 0.045)', border: 1, borderColor: nexora.hairline, whiteSpace: 'pre-wrap', fontSize: '0.9rem', lineHeight: 1.6 }}>
+          <Box sx={{ mt: 1.75, p: 1.5, borderRadius: 3, bgcolor: 'rgba(70, 81, 222, 0.045)', border: 1, borderColor: eudi.hairline, whiteSpace: 'pre-wrap', fontSize: '0.9rem', lineHeight: 1.6 }}>
             {preview.body}
           </Box>
         )}
@@ -111,11 +111,11 @@ export function ActionCard({ action, onDecide }) {
 
         {pending && (
           <Stack direction={{ xs: 'column-reverse', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }} sx={{ mt: 2 }}>
-            <Stack direction="row" spacing={0.6} alignItems="center" sx={{ flex: 1, color: nexora.muted }}>
+            <Stack direction="row" spacing={0.6} alignItems="center" sx={{ flex: 1, color: eudi.muted }}>
               <ShieldOutlinedIcon sx={{ fontSize: 15 }} />
               <Typography variant="caption">Nothing happens until you confirm.</Typography>
             </Stack>
-            <Button variant="text" color="inherit" disabled={Boolean(busy)} onClick={() => decide('cancel')} sx={{ color: nexora.muted, fontWeight: 600 }}>
+            <Button variant="text" color="inherit" disabled={Boolean(busy)} onClick={() => decide('cancel')} sx={{ color: eudi.muted, fontWeight: 600 }}>
               {busy === 'cancel' ? <CircularProgress size={16} color="inherit" /> : 'Cancel'}
             </Button>
             <Button
@@ -127,9 +127,9 @@ export function ActionCard({ action, onDecide }) {
                 fontWeight: 700,
                 px: 2.25,
                 borderRadius: 999,
-                background: danger ? 'linear-gradient(135deg, #E25555, #B42C2C)' : nexora.gradient,
-                transition: `transform 180ms ${nexora.spring}, box-shadow 180ms ease`,
-                '&:hover': { background: danger ? 'linear-gradient(135deg, #D64545, #A12525)' : nexora.gradientHover, transform: 'translateY(-1px)', boxShadow: '0 10px 22px -12px rgba(70,81,222,0.9)' },
+                background: danger ? 'linear-gradient(135deg, #E25555, #B42C2C)' : eudi.gradient,
+                transition: `transform 180ms ${eudi.spring}, box-shadow 180ms ease`,
+                '&:hover': { background: danger ? 'linear-gradient(135deg, #D64545, #A12525)' : eudi.gradientHover, transform: 'translateY(-1px)', boxShadow: '0 10px 22px -12px rgba(70,81,222,0.9)' },
                 '&:active': { transform: 'scale(0.98)' },
               }}
             >

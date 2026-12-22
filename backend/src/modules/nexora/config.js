@@ -1,5 +1,5 @@
 /**
- * Nexora settings, read from process.env on every call (not frozen at import) so tests can swap them. The API key
+ * EUDI settings, read from process.env on every call (not frozen at import) so tests can swap them. The API key
  * itself is never part of the returned object, so a config dump or a log line can never carry it: only whether it is
  * configured. Providers read the key through `providerApiKey()`, on the server, at client construction.
  */
@@ -34,7 +34,7 @@ export function nexoraConfig() {
     maxTokens: toInt(process.env.NEXORA_MAX_TOKENS, 32000, 1024, 128000),
     timeoutMs: toInt(process.env.NEXORA_TIMEOUT_MS, 120_000, 10_000, 600_000),
     maxRetries: toInt(process.env.NEXORA_MAX_RETRIES, 2, 0, 5),
-    // Model ↔ tool round trips allowed in one turn before Nexora is asked to answer with what it has.
+    // Model ↔ tool round trips allowed in one turn before EUDI is asked to answer with what it has.
     maxToolRounds: toInt(process.env.NEXORA_MAX_TOOL_ROUNDS, 8, 1, 20),
     // Server-side refusal fallback ('default' routes by refusal category; 'off' disables it).
     refusalFallback: fallback === 'off' ? null : 'default',

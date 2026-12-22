@@ -6,7 +6,7 @@ import { ProviderError, ProviderErrorKind } from '../src/modules/nexora/provider
 import { resetSendLimits } from '../src/modules/chat/chatService.js';
 
 /**
- * Nexora over real HTTP with a scripted model provider (the suite never calls the real AI service). The script
+ * EUDI over real HTTP with a scripted model provider (the suite never calls the real AI service). The script
  * plays the model: it chooses tool calls, including ones a real model should never make, so the server-side
  * guardrails are what is tested: role-scoped tools, argument validation, confirm-only actions, ownership and
  * tenant scoping, and honest failure reporting.
@@ -182,7 +182,7 @@ describe('nexora: conversations', () => {
       say('ok');
     };
     await turn(tokens.student, id, 'Again');
-    assert.deepEqual(seen.map((m) => m.role), ['user', 'user'], 'the failed reply is not replayed as something Nexora said');
+    assert.deepEqual(seen.map((m) => m.role), ['user', 'user'], 'the failed reply is not replayed as something EUDI said');
   });
 });
 
@@ -350,7 +350,7 @@ describe('nexora: actions need explicit confirmation', () => {
 
   it('an administrator\'s announcement shows its resolved audience and is delivered only on confirmation', async () => {
     const id = await newConversation(tokens.admin);
-    const title = `Nexora test announcement ${Date.now()}`;
+    const title = `EUDI test announcement ${Date.now()}`;
     script = async ({ call, say }) => {
       await call('send_campus_announcement', { title, message: 'The library closes early today.', audienceType: 'ALL_STUDENTS', priority: 'urgent' });
       say('Prepared.');

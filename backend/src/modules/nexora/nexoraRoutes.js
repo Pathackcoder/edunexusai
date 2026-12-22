@@ -30,7 +30,7 @@ const turnLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => `nexora:${req.auth?.userId ?? 'anonymous'}`,
-  message: { success: false, error: { code: ErrorCode.RATE_LIMITED, message: 'You are sending messages to Nexora very quickly. Please wait a moment.' } },
+  message: { success: false, error: { code: ErrorCode.RATE_LIMITED, message: 'You are sending messages to EUDI very quickly. Please wait a moment.' } },
 });
 
 nexoraRoutes.get(
@@ -42,7 +42,7 @@ nexoraRoutes.get(
     return sendSuccess(res, {
       available: config.enabled,
       // Configuration detail only for administrators; everyone else gets a plain sentence.
-      unavailableReason: config.enabled ? null : isAdmin ? (config.switchedOff ? 'NEXORA_ENABLED is off.' : config.problems.join(' ')) : 'Nexora is not available right now.',
+      unavailableReason: config.enabled ? null : isAdmin ? (config.switchedOff ? 'NEXORA_ENABLED is off.' : config.problems.join(' ')) : 'EUDI is not available right now.',
       persona: primaryPersona(req.auth.roles),
       firstName: req.auth.firstName,
       institution: req.auth.tenantName,
@@ -71,7 +71,7 @@ nexoraRoutes.post(
     body: z
       .object({
         message: z.string().trim().min(1, 'Type a message.').max(4000),
-        // A choice the person made on a card (e.g. an advising slot), passed to Nexora as their selection.
+        // A choice the person made on a card (e.g. an advising slot), passed to EUDI as their selection.
         selection: z.object({ kind: z.enum(['advising_slot']), ref: z.string().uuid(), label: z.string().trim().min(1).max(120) }).strict().optional(),
       })
       .strict(),

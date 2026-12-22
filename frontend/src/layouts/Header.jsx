@@ -40,10 +40,10 @@ import { InstitutionLogo } from '../components/brand/Brand';
 import { useStudioMode } from '../pages/studio/studioMode';
 import { layout } from '../theme/theme';
 import { trackFeature, trackNav } from '../analytics/index.js';
-import { NexoraMark } from '../components/nexora/NexoraMark';
+import { EudiMark } from '../components/eudi/EudiMark';
 import { GlobalSearch } from '../components/search/GlobalSearch';
 import Dialog from '@mui/material/Dialog';
-import { loadNexoraPage, useNexoraSession } from '../components/nexora/NexoraSession';
+import { loadEudiPage, useEudiSession } from '../components/eudi/EudiSession';
 
 const PERSONA_LABEL = { STUDENT: 'Student', FACULTY: 'Faculty', STAFF: 'Staff', ALUMNI: 'Alumni', ADMIN: 'Administrator' };
 
@@ -68,9 +68,9 @@ export const Header = ({ onOpenMobile, showMenuButton = false }) => {
   const [userMenuAnchor, setUserMenuAnchor] = useState(null);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const navigate = useNavigate();
-  const { inNexora, phase: nexoraPhase, toggle: toggleNexora } = useNexoraSession();
+  const { inEudi, phase: eudiPhase, toggle: toggleEudi } = useEudiSession();
   // The pill switches as soon as the toggle is pressed, ahead of the route change.
-  const nexoraOn = (inNexora && nexoraPhase !== 'closing') || nexoraPhase === 'opening';
+  const eudiOn = (inEudi && eudiPhase !== 'closing') || eudiPhase === 'opening';
 
   const isNotifOpen = Boolean(notifAnchor);
   const isUserMenuOpen = Boolean(userMenuAnchor);
@@ -147,20 +147,20 @@ export const Header = ({ onOpenMobile, showMenuButton = false }) => {
           <IconButton onClick={() => setMobileSearchOpen(true)} aria-label="Search the portal" sx={{ display: { xs: 'inline-flex', sm: 'none' } }}>
             <SearchRoundedIcon />
           </IconButton>
-          {/* Nexora, the AI workspace (every persona), as a toggle: pressed again it closes and returns to the page
+          {/* EUDI, the AI workspace (every persona), as a toggle: pressed again it closes and returns to the page
               the person came from. Tuition & Accounts stays in the sidebar under Finance. */}
-          <Tooltip title={inNexora ? 'Close Nexora and return to where you were' : 'Open Nexora, your AI workspace'}>
+          <Tooltip title={inEudi ? 'Close EUDI and return to where you were' : 'Open EUDI, your AI workspace'}>
             <Box
               component={RouterLink}
-              to="/nexora"
-              aria-label={inNexora ? 'Close Nexora' : 'Open Nexora'}
-              aria-current={inNexora ? 'page' : undefined}
-              onPointerEnter={() => loadNexoraPage().catch(() => {})}
-              onFocus={() => loadNexoraPage().catch(() => {})}
+              to="/eudi"
+              aria-label={inEudi ? 'Close EUDI' : 'Open EUDI'}
+              aria-current={inEudi ? 'page' : undefined}
+              onPointerEnter={() => loadEudiPage().catch(() => {})}
+              onFocus={() => loadEudiPage().catch(() => {})}
               onClick={(event) => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
                 event.preventDefault();
-                toggleNexora();
+                toggleEudi();
               }}
               sx={{
                 position: 'relative',
@@ -171,13 +171,13 @@ export const Header = ({ onOpenMobile, showMenuButton = false }) => {
                 p: '1.5px',
                 textDecoration: 'none',
                 background: 'linear-gradient(125deg, var(--enx-primary, #4651DE) 0%, #8B5CF6 52%, #22D3EE 100%)',
-                boxShadow: nexoraOn ? '0 8px 22px -10px rgba(91, 75, 227, 0.75)' : '0 6px 18px -12px rgba(91, 75, 227, 0.7)',
+                boxShadow: eudiOn ? '0 8px 22px -10px rgba(91, 75, 227, 0.75)' : '0 6px 18px -12px rgba(91, 75, 227, 0.7)',
                 transition: 'transform 220ms cubic-bezier(0.22, 1.18, 0.36, 1), box-shadow 220ms ease',
                 '&:hover': { transform: 'translateY(-1px)', boxShadow: '0 12px 26px -12px rgba(91, 75, 227, 0.85)' },
-                '&:hover .enx-nexora-mark': { transform: 'rotate(18deg) scale(1.08)' },
+                '&:hover .enx-eudi-mark': { transform: 'rotate(18deg) scale(1.08)' },
                 '&:active': { transform: 'scale(0.97)' },
                 '&:focus-visible': { outline: (theme) => `2px solid ${theme.palette.primary.main}`, outlineOffset: 3 },
-                '@media (prefers-reduced-motion: reduce)': { transition: 'none', '&:hover': { transform: 'none' }, '& .enx-nexora-mark': { transition: 'none' } },
+                '@media (prefers-reduced-motion: reduce)': { transition: 'none', '&:hover': { transform: 'none' }, '& .enx-eudi-mark': { transition: 'none' } },
               }}
             >
               <Box
@@ -190,12 +190,12 @@ export const Header = ({ onOpenMobile, showMenuButton = false }) => {
                   pl: { xs: 0.85, sm: 1.1 },
                   pr: { xs: 0.85, sm: 1.5 },
                   borderRadius: 999,
-                  bgcolor: nexoraOn ? 'transparent' : 'rgba(255, 255, 255, 0.94)',
-                  color: nexoraOn ? '#fff' : 'text.primary',
+                  bgcolor: eudiOn ? 'transparent' : 'rgba(255, 255, 255, 0.94)',
+                  color: eudiOn ? '#fff' : 'text.primary',
                   transition: 'background-color 200ms ease, color 200ms ease',
                 }}
               >
-                <NexoraMark size={18} mono={nexoraOn} sx={{ transition: 'transform 320ms cubic-bezier(0.22, 1.18, 0.36, 1)' }} className="enx-nexora-mark" />
+                <EudiMark size={18} mono={eudiOn} sx={{ transition: 'transform 320ms cubic-bezier(0.22, 1.18, 0.36, 1)' }} className="enx-eudi-mark" />
                 <Box
                   component="span"
                   sx={{
@@ -203,10 +203,10 @@ export const Header = ({ onOpenMobile, showMenuButton = false }) => {
                     fontSize: '0.8125rem',
                     fontWeight: 700,
                     letterSpacing: '0.01em',
-                    ...(nexoraOn ? {} : { background: 'linear-gradient(125deg, var(--enx-primary, #4651DE) 0%, #7A4FD8 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }),
+                    ...(eudiOn ? {} : { background: 'linear-gradient(125deg, var(--enx-primary, #4651DE) 0%, #7A4FD8 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }),
                   }}
                 >
-                  Nexora
+                  EUDI
                 </Box>
               </Box>
             </Box>

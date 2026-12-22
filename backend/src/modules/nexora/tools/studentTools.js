@@ -152,7 +152,7 @@ defineTool({
   roles: STUDENT,
   requires: requiresStudent,
   kind: 'read',
-  description: 'The student\'s own Tuition & Accounts summary from CampusCore: balance, due date and status. Payments are not made through Nexora.',
+  description: 'The student\'s own Tuition & Accounts summary from CampusCore: balance, due date and status. Payments are not made through EUDI.',
   input: z.object({}),
   async run({ auth }) {
     const finance = await getStudentFinance(auth).catch(() => null);
