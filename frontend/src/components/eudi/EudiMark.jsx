@@ -2,10 +2,10 @@ import React, { useId } from 'react';
 import Box from '@mui/material/Box';
 
 /**
- * The Nexora mark: a four-point spark with a smaller companion spark, drawn in the Nexora spectrum. `active`
- * adds a slow breathing glow while Nexora is working (disabled for reduced motion by the workspace styles).
+ * The EUDI mark: a four-point spark with a smaller companion spark, drawn in the EUDI spectrum. `active`
+ * adds a slow breathing glow while EUDI is working (disabled for reduced motion by the workspace styles).
  */
-export function NexoraMark({ size = 28, active = false, mono = false, className, sx }) {
+export function EudiMark({ size = 28, active = false, mono = false, className, sx }) {
   const gradientId = useId().replace(/:/g, '');
   const fill = mono ? 'currentColor' : `url(#nx-${gradientId})`;
   return (
@@ -40,4 +40,4 @@ export function NexoraMark({ size = 28, active = false, mono = false, className,
   );
 }
 
-export default NexoraMark;
+export default EudiMark;

@@ -2826,13 +2826,13 @@ model UserPermission {
 }
 
 // ===========================================================================
-// Nexora: the AI workspace (modules/nexora)
+// EUDI: the AI workspace (modules/nexora)
 // ===========================================================================
 //
 // A conversation belongs to exactly one user of one institution; every read and write is scoped by both, taken
-// from the authenticated session. Messages keep what the person saw: their own text, Nexora's reply text and
+// from the authenticated session. Messages keep what the person saw: their own text, EUDI's reply text and
 // presentation blocks (action cards). Raw tool results (grades, rosters, records) are never stored here, and no
-// credential or token ever is. Actions are the only way Nexora changes anything: a tool proposes one (PENDING),
+// credential or token ever is. Actions are the only way EUDI changes anything: a tool proposes one (PENDING),
 // and only the person's own confirm request executes it, through the module's existing service.
 
 enum NexoraActionStatus {

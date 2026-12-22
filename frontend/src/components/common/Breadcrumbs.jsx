@@ -11,7 +11,7 @@ import { ANALYTICS_SECTIONS } from '../../pages/admin/analytics/sections.js';
 const routeLabels = {
   // Top-level
   dashboard: 'Dashboard',
-  nexora: 'Nexora',
+  eudi: 'EUDI',
   academics: 'Academics',
   finance: 'Finance',
   campus: 'Campus',

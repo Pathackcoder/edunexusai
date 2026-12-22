@@ -1,11 +1,11 @@
 import { brand } from '../../theme/theme';
 
 /**
- * Nexora's visual language, layered on the portal theme: the institution's brand gradient for primary surfaces,
- * plus an "aurora" of the theme's glow colours that gives Nexora its own identity without leaving the design
+ * EUDI's visual language, layered on the portal theme: the institution's brand gradient for primary surfaces,
+ * plus an "aurora" of the theme's glow colours that gives EUDI its own identity without leaving the design
  * system (every value follows the institution's appearance preset through the --enx-* custom properties).
  */
-export const nexora = {
+export const eudi = {
   gradient: brand.gradient,
   gradientHover: brand.gradientHover,
   // Mark and accents: brand primary → violet → cyan.

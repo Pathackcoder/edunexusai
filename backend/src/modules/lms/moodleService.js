@@ -1319,7 +1319,7 @@ async function localIdentityResolver(tenantId) {
 }
 
 /**
- * When each student last opened a Moodle course, for administrators (Nexora's inactive-LMS report). Read-only and
+ * When each student last opened a Moodle course, for administrators (EUDI's inactive-LMS report). Read-only and
  * live: Moodle's enrolled-users call reports lastcourseaccess (or lastaccess); a site that hides those fields from
  * the integration account yields `accessReported: false` rather than invented values.
  */

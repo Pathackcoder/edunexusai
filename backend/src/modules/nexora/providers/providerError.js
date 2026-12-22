@@ -14,13 +14,13 @@ export const ProviderErrorKind = {
 };
 
 const MESSAGES = {
-  NOT_CONFIGURED: 'Nexora is not connected to its AI service right now. An administrator needs to check its configuration.',
-  ACCOUNT: 'Nexora is unavailable: its AI service account needs attention from an administrator.',
-  RATE_LIMITED: 'Nexora is handling a lot of requests right now. Please try again in a moment.',
-  OVERLOADED: 'The AI service behind Nexora is busy. Please try again in a moment.',
-  TIMEOUT: 'Nexora took too long to answer. Please try again.',
-  UNREACHABLE: 'Nexora cannot reach its AI service right now. Please try again shortly.',
-  BAD_REQUEST: 'Nexora could not process that request. Please rephrase it or start a new conversation.',
+  NOT_CONFIGURED: 'EUDI is not connected to its AI service right now. An administrator needs to check its configuration.',
+  ACCOUNT: 'EUDI is unavailable: its AI service account needs attention from an administrator.',
+  RATE_LIMITED: 'EUDI is handling a lot of requests right now. Please try again in a moment.',
+  OVERLOADED: 'The AI service behind EUDI is busy. Please try again in a moment.',
+  TIMEOUT: 'EUDI took too long to answer. Please try again.',
+  UNREACHABLE: 'EUDI cannot reach its AI service right now. Please try again shortly.',
+  BAD_REQUEST: 'EUDI could not process that request. Please rephrase it or start a new conversation.',
   ABORTED: 'The response was stopped.',
 };
 

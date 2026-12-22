@@ -1,6 +1,6 @@
-# Nexora (AI workspace)
+# EUDI (AI workspace)
 
-Nexora is the conversational workspace at `/nexora` (header button, every persona). One backend module serves all
+EUDI is the conversational workspace at `/eudi` (header button, every persona). One backend module serves all
 personas: `backend/src/modules/nexora`.
 
 ## How it fits together
@@ -27,9 +27,9 @@ Adding a provider: implement `runTurn()` (see the contract at the top of `anthro
 - Write tools never execute inside the model loop. `prepare()` creates a PENDING action; only the person's own
   `POST /nexora/actions/:id/confirm` runs `execute()`, after re-checking ownership, expiry and tool availability, with
   an atomic claim against double execution. Outcomes are audited (`NEXORA_ACTION_*`) and appended to the
-  conversation as portal updates, so Nexora only reports what the service confirmed.
+  conversation as portal updates, so EUDI only reports what the service confirmed.
 - Conversations are scoped by tenant and user on every query (another person's id is a 404).
-- Stored: user text, Nexora's reply text, action cards and tool names/outcomes. Not stored: raw tool results,
+- Stored: user text, EUDI's reply text, action cards and tool names/outcomes. Not stored: raw tool results,
   prompts sent to the provider, credentials. Earlier turns are replayed to the model as text only.
 
 ## Configuration (backend `.env`)
@@ -39,7 +39,7 @@ Adding a provider: implement `runTurn()` (see the contract at the top of `anthro
 | `CLAUDE_API_KEY` | — | required; never logged or returned |
 | `NEXORA_MODEL` | `claude-opus-5-5` | single place the model is chosen |
 | `NEXORA_EFFORT` | `medium` | low · medium · high · xhigh · max |
-| `NEXORA_ENABLED` | on when a key is set | `false` switches Nexora off |
+| `NEXORA_ENABLED` | on when a key is set | `false` switches EUDI off |
 | `NEXORA_REFUSAL_FALLBACK` | `default` | server-side refusal fallback; `off` disables |
 | `NEXORA_MAX_TOKENS`, `NEXORA_TIMEOUT_MS`, `NEXORA_MAX_RETRIES`, `NEXORA_MAX_TOOL_ROUNDS`, `NEXORA_HISTORY_MESSAGES`, `NEXORA_MAX_CONVERSATION_MESSAGES`, `NEXORA_ACTION_TTL_MINUTES`, `NEXORA_TURNS_PER_MINUTE` | see `config.js` | |
 
@@ -53,4 +53,4 @@ Adding a provider: implement `runTurn()` (see the contract at the top of `anthro
 - Department/program announcements depend on department/program values on portal profiles (empty locally).
 - SSE through the Vercel rewrite is untested (local only).
 
-Full technical manual (architecture, data access, database impact, troubleshooting, deployment): `docs/NEXORA_DOCUMENTATION.md`.
+Full technical manual (architecture, data access, database impact, troubleshooting, deployment): `docs/EUDI_DOCUMENTATION.md`.

@@ -35,17 +35,17 @@ import GppMaybeRoundedIcon from '@mui/icons-material/GppMaybeRounded';
 import QueryStatsRoundedIcon from '@mui/icons-material/QueryStatsRounded';
 import PersonSearchRoundedIcon from '@mui/icons-material/PersonSearchRounded';
 import { useApiQuery } from '../../hooks/useApiQuery';
-import { nexoraApi } from '../../services/api';
+import { eudiApi } from '../../services/api';
 import { useReadOnly } from '../../viewAs/ReadOnly';
 import { useToast } from '../../components/common/Toast';
-import { NexoraMark } from '../../components/nexora/NexoraMark';
-import { NexoraMarkdown } from '../../components/nexora/NexoraMarkdown';
-import { ActionCard } from '../../components/nexora/ActionCard';
-import { Composer } from '../../components/nexora/Composer';
-import { ConversationRail } from '../../components/nexora/ConversationRail';
-import { EventNote, SlotPicker, ToolTrail, TypingIndicator } from '../../components/nexora/MessageParts';
-import { keyframes, nexora, reducedMotion } from '../../components/nexora/nexoraStyle';
-import { useNexoraSession } from '../../components/nexora/NexoraSession';
+import { EudiMark } from '../../components/eudi/EudiMark';
+import { EudiMarkdown } from '../../components/eudi/EudiMarkdown';
+import { ActionCard } from '../../components/eudi/ActionCard';
+import { Composer } from '../../components/eudi/Composer';
+import { ConversationRail } from '../../components/eudi/ConversationRail';
+import { EventNote, SlotPicker, ToolTrail, TypingIndicator } from '../../components/eudi/MessageParts';
+import { keyframes, eudi, reducedMotion } from '../../components/eudi/eudiStyle';
+import { useEudiSession } from '../../components/eudi/EudiSession';
 import { layout } from '../../theme/theme';
 
 const SUGGESTION_ICONS = {
@@ -77,38 +77,38 @@ const storedTools = (message, labelOf) =>
   (message.toolActivity ?? []).map((t, i) => ({ id: `${message.id}-${i}`, name: t.name, label: labelOf(t.name), state: ['error', 'denied', 'invalid'].includes(t.outcome) ? 'error' : 'done' }));
 
 /**
- * Nexora: the AI workspace. History on the left, the conversation in the centre, the composer docked at the bottom
+ * EUDI: the AI workspace. History on the left, the conversation in the centre, the composer docked at the bottom
  * (or centred, large, on an empty workspace). Answers stream in; actions arrive as cards that need confirmation.
  */
 /**
- * Read-only View-As: Nexora is not offered. Its conversations are private to the person, and it can take actions;
+ * Read-only View-As: EUDI is not offered. Its conversations are private to the person, and it can take actions;
  * neither may happen on someone else's behalf. (The server refuses both as well.)
  */
-function NexoraViewAsNotice() {
+function EudiViewAsNotice() {
   return (
     <Stack alignItems="center" justifyContent="center" spacing={1.5} sx={{ flex: 1, minHeight: 360, px: 3, textAlign: 'center' }}>
-      <NexoraMark size={44} />
-      <Typography variant="h5" component="h1">Nexora is not available in View-As</Typography>
+      <EudiMark size={44} />
+      <Typography variant="h5" component="h1">EUDI is not available in View-As</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ maxWidth: '52ch' }}>
-        Nexora conversations are private to the person, and Nexora can take actions such as booking appointments or
+        EUDI conversations are private to the person, and EUDI can take actions such as booking appointments or
         sending messages. In a read-only View-As session neither is possible, so this workspace is closed.
       </Typography>
     </Stack>
   );
 }
 
-export function NexoraPage() {
-  if (useReadOnly()) return <NexoraViewAsNotice />;
-  return <NexoraWorkspace />;
+export function EudiPage() {
+  if (useReadOnly()) return <EudiViewAsNotice />;
+  return <EudiWorkspace />;
 }
 
-function NexoraWorkspace() {
+function EudiWorkspace() {
   const { conversationId } = useParams();
   const navigate = useNavigate();
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true });
   const { showToast } = useToast();
-  const { data: session, loading: sessionLoading } = useApiQuery(() => nexoraApi.session());
+  const { data: session, loading: sessionLoading } = useApiQuery(() => eudiApi.session());
   const [conversations, setConversations] = useState([]);
   const [listLoading, setListLoading] = useState(true);
   const [messages, setMessages] = useState([]);
@@ -129,7 +129,7 @@ function NexoraWorkspace() {
 
   const loadConversations = useCallback(async () => {
     try {
-      setConversations(await nexoraApi.conversations());
+      setConversations(await eudiApi.conversations());
     } catch {
       /* the rail simply stays as it was */
     } finally {
@@ -149,13 +149,13 @@ function NexoraWorkspace() {
     if (freshIdRef.current === conversationId) return undefined;
     let cancelled = false;
     setThreadLoading(true);
-    nexoraApi
+    eudiApi
       .conversation(conversationId)
       .then((c) => !cancelled && setMessages(c.messages))
       .catch(() => {
         if (cancelled) return;
         showToast('That conversation could not be opened.', 'error');
-        navigate('/nexora', { replace: true });
+        navigate('/eudi', { replace: true });
       })
       .finally(() => !cancelled && setThreadLoading(false));
     stickRef.current = true;
@@ -187,14 +187,14 @@ function NexoraWorkspace() {
       let id = conversationId;
       try {
         if (!id) {
-          const created = await nexoraApi.createConversation();
+          const created = await eudiApi.createConversation();
           id = created.id;
           freshIdRef.current = id;
           setConversations((prev) => [{ ...created, title: text.slice(0, 70) }, ...prev]);
-          navigate(`/nexora/${id}`);
+          navigate(`/eudi/${id}`);
         }
       } catch (error) {
-        showToast(error.message ?? 'Nexora could not start a conversation.', 'error');
+        showToast(error.message ?? 'EUDI could not start a conversation.', 'error');
         return;
       }
       const localId = `local-${Date.now()}`;
@@ -209,7 +209,7 @@ function NexoraWorkspace() {
         setStreaming(draftRef.current);
       };
       try {
-        await nexoraApi.streamMessage(id, { message: text, selection }, {
+        await eudiApi.streamMessage(id, { message: text, selection }, {
           signal: controller.signal,
           onEvent: (event, data) => {
             if (event === 'start') setMessages((prev) => prev.map((m) => (m.id === localId ? data.userMessage : m)));
@@ -251,7 +251,7 @@ function NexoraWorkspace() {
   const decide = useCallback(
     async (actionId, decision) => {
       try {
-        const { action, event } = await nexoraApi.decide(actionId, decision);
+        const { action, event } = await eudiApi.decide(actionId, decision);
         patchAction(action);
         setMessages((prev) => [...prev, event]);
         if (action.status === 'EXECUTED') showToast(action.result?.summary ?? 'Done.', 'success');
@@ -266,26 +266,26 @@ function NexoraWorkspace() {
 
   const openConversation = (id) => {
     setHistoryOpen(false);
-    if (id !== conversationId) navigate(`/nexora/${id}`);
+    if (id !== conversationId) navigate(`/eudi/${id}`);
   };
   const newConversation = () => {
     abortRef.current?.abort();
     setHistoryOpen(false);
-    navigate('/nexora');
+    navigate('/eudi');
     requestAnimationFrame(() => composerRef.current?.focus());
   };
   const confirmDelete = async () => {
     const target = toDelete;
     setToDelete(null);
     try {
-      await nexoraApi.deleteConversation(target.id);
+      await eudiApi.deleteConversation(target.id);
       setConversations((prev) => prev.filter((c) => c.id !== target.id));
-      if (target.id === conversationId) navigate('/nexora', { replace: true });
+      if (target.id === conversationId) navigate('/eudi', { replace: true });
     } catch (error) {
       showToast(error.message ?? 'The conversation could not be deleted.', 'error');
     }
   };
-  const { close: leave } = useNexoraSession();
+  const { close: leave } = useEudiSession();
 
   const empty = !conversationId && !messages.length && !streaming;
   const title = conversations.find((c) => c.id === conversationId)?.title ?? (conversationId ? 'Conversation' : 'New conversation');
@@ -305,15 +305,15 @@ function NexoraWorkspace() {
         minHeight: 0,
         overflow: 'hidden',
         isolation: 'isolate',
-        animation: `nxWorkspaceIn 420ms ${nexora.ease} both`,
+        animation: `nxWorkspaceIn 420ms ${eudi.ease} both`,
         bgcolor: '#F7F8FC',
       }}
     >
       {/* Aurora atmosphere */}
-      <Box aria-hidden sx={{ position: 'absolute', inset: 0, zIndex: -1, pointerEvents: 'none', background: nexora.aurora, opacity: empty ? 1 : 0.55, transition: 'opacity 600ms ease' }} />
+      <Box aria-hidden sx={{ position: 'absolute', inset: 0, zIndex: -1, pointerEvents: 'none', background: eudi.aurora, opacity: empty ? 1 : 0.55, transition: 'opacity 600ms ease' }} />
 
       {isDesktop ? (
-        <Box component="aside" sx={{ width: RAIL_WIDTH, flexShrink: 0, borderRight: 1, borderColor: nexora.hairline, bgcolor: 'rgba(255,255,255,0.55)', backdropFilter: 'blur(14px)' }}>
+        <Box component="aside" sx={{ width: RAIL_WIDTH, flexShrink: 0, borderRight: 1, borderColor: eudi.hairline, bgcolor: 'rgba(255,255,255,0.55)', backdropFilter: 'blur(14px)' }}>
           {rail}
         </Box>
       ) : (
@@ -333,10 +333,10 @@ function NexoraWorkspace() {
             </Tooltip>
           )}
           <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0, flex: 1 }}>
-            <NexoraMark size={22} active={Boolean(streaming)} />
-            <Typography sx={{ fontWeight: 750, letterSpacing: '-0.01em', fontSize: '1rem', background: nexora.spectrum, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>Nexora</Typography>
+            <EudiMark size={22} active={Boolean(streaming)} />
+            <Typography sx={{ fontWeight: 750, letterSpacing: '-0.01em', fontSize: '1rem', background: eudi.spectrum, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>EUDI</Typography>
             {!empty && (
-              <Typography variant="body2" noWrap sx={{ color: nexora.muted, pl: 1, ml: 0.5, borderLeft: 1, borderColor: nexora.hairline, minWidth: 0 }}>
+              <Typography variant="body2" noWrap sx={{ color: eudi.muted, pl: 1, ml: 0.5, borderLeft: 1, borderColor: eudi.hairline, minWidth: 0 }}>
                 {title}
               </Typography>
             )}
@@ -348,8 +348,8 @@ function NexoraWorkspace() {
               </IconButton>
             </Tooltip>
           )}
-          <Tooltip title="Close Nexora">
-            <IconButton onClick={leave} aria-label="Close Nexora">
+          <Tooltip title="Close EUDI">
+            <IconButton onClick={leave} aria-label="Close EUDI">
               <CloseRoundedIcon />
             </IconButton>
           </Tooltip>
@@ -377,7 +377,7 @@ function NexoraWorkspace() {
             <Box sx={{ position: 'relative', px: { xs: 1.5, sm: 3 }, pb: { xs: 1.5, sm: 2.25 }, pt: 1 }}>
               <Box aria-hidden sx={{ position: 'absolute', left: 0, right: 0, bottom: '100%', height: 28, background: 'linear-gradient(180deg, rgba(247,248,252,0), #F7F8FC)', pointerEvents: 'none' }} />
               <Box sx={{ maxWidth: 800, mx: 'auto' }}>
-                <Composer ref={composerRef} onSend={send} onStop={stop} streaming={Boolean(streaming)} disabled={!available} placeholder={available ? 'Ask a follow-up…' : 'Nexora is not available right now'} />
+                <Composer ref={composerRef} onSend={send} onStop={stop} streaming={Boolean(streaming)} disabled={!available} placeholder={available ? 'Ask a follow-up…' : 'EUDI is not available right now'} />
               </Box>
             </Box>
           </>
@@ -388,7 +388,7 @@ function NexoraWorkspace() {
         <DialogTitle sx={{ fontWeight: 700 }}>Delete this conversation?</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary">
-            “{toDelete?.title}” and its messages will be removed from your Nexora history. Anything already sent or booked stays as it is.
+            “{toDelete?.title}” and its messages will be removed from your EUDI history. Anything already sent or booked stays as it is.
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
@@ -406,35 +406,35 @@ function EmptyWorkspace({ session, loading, available, onSend, composerRef }) {
       <Box sx={{ m: 'auto', width: '100%', maxWidth: 760, px: { xs: 2, sm: 3 }, py: { xs: 3, md: 6 } }}>
         <Stack alignItems="center" textAlign="center" spacing={1.5} sx={{ mb: { xs: 3, md: 4 } }}>
           <Box sx={{ position: 'relative', mb: 1, animation: 'nxDrift 6s ease-in-out infinite' }}>
-            <Box aria-hidden sx={{ position: 'absolute', inset: -18, borderRadius: '50%', background: nexora.spectrum, filter: 'blur(26px)', opacity: 0.32 }} />
-            <Box sx={{ position: 'relative', width: 68, height: 68, borderRadius: 5, display: 'grid', placeItems: 'center', bgcolor: 'rgba(255,255,255,0.9)', border: 1, borderColor: nexora.hairline, boxShadow: '0 18px 40px -22px rgba(70,81,222,0.7)' }}>
-              <NexoraMark size={38} />
+            <Box aria-hidden sx={{ position: 'absolute', inset: -18, borderRadius: '50%', background: eudi.spectrum, filter: 'blur(26px)', opacity: 0.32 }} />
+            <Box sx={{ position: 'relative', width: 68, height: 68, borderRadius: 5, display: 'grid', placeItems: 'center', bgcolor: 'rgba(255,255,255,0.9)', border: 1, borderColor: eudi.hairline, boxShadow: '0 18px 40px -22px rgba(70,81,222,0.7)' }}>
+              <EudiMark size={38} />
             </Box>
           </Box>
           {loading ? (
             <Skeleton width={280} height={44} />
           ) : (
-            <Typography component="h1" sx={{ fontWeight: 750, letterSpacing: '-0.025em', lineHeight: 1.15, fontSize: { xs: '1.75rem', sm: '2.25rem' }, color: nexora.ink, animation: 'nxFadeUp 500ms ease both' }}>
+            <Typography component="h1" sx={{ fontWeight: 750, letterSpacing: '-0.025em', lineHeight: 1.15, fontSize: { xs: '1.75rem', sm: '2.25rem' }, color: eudi.ink, animation: 'nxFadeUp 500ms ease both' }}>
               {greeting()}
               {session?.firstName ? (
                 <>
                   ,{' '}
-                  <Box component="span" sx={{ background: nexora.spectrum, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
+                  <Box component="span" sx={{ background: eudi.spectrum, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
                     {session.firstName}
                   </Box>
                 </>
               ) : null}
             </Typography>
           )}
-          <Typography sx={{ color: nexora.muted, fontSize: { xs: '0.98rem', sm: '1.06rem' }, maxWidth: 520, animation: 'nxFadeUp 500ms 80ms ease both' }}>
-            Ask about your classes, records and campus — or have Nexora take care of it for you, with your confirmation.
+          <Typography sx={{ color: eudi.muted, fontSize: { xs: '0.98rem', sm: '1.06rem' }, maxWidth: 520, animation: 'nxFadeUp 500ms 80ms ease both' }}>
+            Ask about your classes, records and campus — or have EUDI take care of it for you, with your confirmation.
           </Typography>
         </Stack>
 
         {!available && !loading && (
           <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ mb: 2, p: 1.5, borderRadius: 3, bgcolor: 'warning.lighter', color: 'warning.dark' }}>
             <ErrorOutlineRoundedIcon sx={{ fontSize: 20, mt: '1px' }} />
-            <Typography variant="body2" sx={{ fontWeight: 550 }}>{session?.unavailableReason ?? 'Nexora is not available right now.'}</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 550 }}>{session?.unavailableReason ?? 'EUDI is not available right now.'}</Typography>
           </Stack>
         )}
 
@@ -457,13 +457,13 @@ function EmptyWorkspace({ session, loading, available, onSend, composerRef }) {
                   p: 1.5,
                   borderRadius: 3.5,
                   border: 1,
-                  borderColor: nexora.hairline,
+                  borderColor: eudi.hairline,
                   bgcolor: 'rgba(255,255,255,0.72)',
                   backdropFilter: 'blur(8px)',
                   animation: `nxFadeUp 420ms ${200 + i * 55}ms ease both`,
-                  transition: `transform 220ms ${nexora.spring}, box-shadow 220ms ease, border-color 220ms ease, background-color 220ms ease`,
+                  transition: `transform 220ms ${eudi.spring}, box-shadow 220ms ease, border-color 220ms ease, background-color 220ms ease`,
                   '&:hover': { transform: 'translateY(-2px)', borderColor: 'primary.light', bgcolor: '#fff', boxShadow: '0 16px 30px -22px rgba(70,81,222,0.75)' },
-                  '&:hover .nx-icon': { background: nexora.gradient, color: '#fff' },
+                  '&:hover .nx-icon': { background: eudi.gradient, color: '#fff' },
                   '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
                   '&.Mui-disabled': { opacity: 0.5 },
                 }}
@@ -471,7 +471,7 @@ function EmptyWorkspace({ session, loading, available, onSend, composerRef }) {
                 <Box className="nx-icon" sx={{ width: 34, height: 34, borderRadius: 2.5, display: 'grid', placeItems: 'center', flexShrink: 0, bgcolor: 'primary.lighter', color: 'primary.dark', transition: 'background 220ms ease, color 220ms ease' }}>
                   <Icon sx={{ fontSize: 18 }} />
                 </Box>
-                <Typography variant="body2" sx={{ fontWeight: 600, color: nexora.ink, lineHeight: 1.35 }}>{s.label}</Typography>
+                <Typography variant="body2" sx={{ fontWeight: 600, color: eudi.ink, lineHeight: 1.35 }}>{s.label}</Typography>
               </ButtonBase>
             );
           })}
@@ -485,11 +485,11 @@ function UserMessage({ message }) {
   const selection = message.blocks?.find((b) => b.type === 'selection');
   return (
     <Stack alignItems="flex-end" sx={{ my: 2, animation: 'nxFadeUp 280ms ease both' }}>
-      <Box sx={{ maxWidth: { xs: '88%', sm: '76%' }, px: 2, py: 1.25, borderRadius: '20px 20px 6px 20px', color: nexora.ink, background: 'linear-gradient(135deg, rgba(70,81,222,0.12), rgba(139,92,246,0.12))', border: 1, borderColor: 'rgba(70,81,222,0.14)', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: '0.96rem', lineHeight: 1.6 }}>
+      <Box sx={{ maxWidth: { xs: '88%', sm: '76%' }, px: 2, py: 1.25, borderRadius: '20px 20px 6px 20px', color: eudi.ink, background: 'linear-gradient(135deg, rgba(70,81,222,0.12), rgba(139,92,246,0.12))', border: 1, borderColor: 'rgba(70,81,222,0.14)', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: '0.96rem', lineHeight: 1.6 }}>
         {message.content}
       </Box>
       {selection && (
-        <Typography variant="caption" sx={{ mt: 0.5, color: nexora.muted, fontWeight: 600 }}>
+        <Typography variant="caption" sx={{ mt: 0.5, color: eudi.muted, fontWeight: 600 }}>
           Selected: {selection.label}
         </Typography>
       )}
@@ -502,12 +502,12 @@ function AssistantMessage({ message, tools, streaming = false, onDecide, onSelec
   const showTyping = streaming && !message.content && !(message.blocks ?? []).length;
   return (
     <Stack direction="row" spacing={1.5} sx={{ my: 2.5, animation: 'nxFadeUp 320ms ease both' }}>
-      <Box sx={{ width: 32, height: 32, borderRadius: 2.5, display: 'grid', placeItems: 'center', flexShrink: 0, bgcolor: '#fff', border: 1, borderColor: nexora.hairline, boxShadow: '0 6px 16px -12px rgba(70,81,222,0.7)', mt: '2px' }}>
-        <NexoraMark size={18} active={streaming} />
+      <Box sx={{ width: 32, height: 32, borderRadius: 2.5, display: 'grid', placeItems: 'center', flexShrink: 0, bgcolor: '#fff', border: 1, borderColor: eudi.hairline, boxShadow: '0 6px 16px -12px rgba(70,81,222,0.7)', mt: '2px' }}>
+        <EudiMark size={18} active={streaming} />
       </Box>
       <Box sx={{ flex: 1, minWidth: 0, pt: '4px' }}>
         <ToolTrail tools={tools} />
-        {showTyping && <TypingIndicator label={tools?.some((t) => t.state === 'running') ? 'Working on it' : 'Nexora is thinking'} />}
+        {showTyping && <TypingIndicator label={tools?.some((t) => t.state === 'running') ? 'Working on it' : 'EUDI is thinking'} />}
         {failed ? (
           <Box sx={{ p: 1.75, borderRadius: 3, border: 1, borderColor: 'warning.light', bgcolor: 'warning.lighter' }}>
             <Stack direction="row" spacing={1} alignItems="flex-start">
@@ -523,7 +523,7 @@ function AssistantMessage({ message, tools, streaming = false, onDecide, onSelec
         ) : (
           message.content && (
             <Box sx={{ position: 'relative', '& > div > :last-child::after': streaming ? { content: '"▍"', ml: '2px', color: 'primary.main', animation: 'nxCaret 1s steps(1) infinite' } : {} }}>
-              <NexoraMarkdown>{message.content}</NexoraMarkdown>
+              <EudiMarkdown>{message.content}</EudiMarkdown>
             </Box>
           )
         )}
@@ -535,7 +535,7 @@ function AssistantMessage({ message, tools, streaming = false, onDecide, onSelec
           ) : null,
         )}
         {message.status === 'INTERRUPTED' && (
-          <Typography variant="caption" sx={{ display: 'block', mt: 0.75, color: nexora.muted, fontStyle: 'italic' }}>Stopped</Typography>
+          <Typography variant="caption" sx={{ display: 'block', mt: 0.75, color: eudi.muted, fontStyle: 'italic' }}>Stopped</Typography>
         )}
       </Box>
     </Stack>
@@ -558,4 +558,4 @@ function ThreadSkeleton() {
   );
 }
 
-export default NexoraPage;
+export default EudiPage;

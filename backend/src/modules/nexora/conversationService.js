@@ -3,7 +3,7 @@ import { notFound } from '../../utils/errors.js';
 import { actionsById, presentAction } from './actionService.js';
 
 /**
- * Nexora conversations. Every query is scoped by the session's tenant AND user, so another person's conversation
+ * EUDI conversations. Every query is scoped by the session's tenant AND user, so another person's conversation
  * id resolves exactly like an id that does not exist (404), in this institution or any other.
  */
 

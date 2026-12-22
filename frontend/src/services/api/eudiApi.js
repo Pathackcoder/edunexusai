@@ -1,7 +1,7 @@
 import { apiClient, ApiError, assertViewAsAllows, authHeaders, refreshAccessToken } from './client.js';
 
 /**
- * Nexora, the AI workspace. Conversations and actions are plain REST through apiClient; a message is answered as a
+ * EUDI, the AI workspace. Conversations and actions are plain REST through apiClient; a message is answered as a
  * stream of server-sent events, read here with fetch (EventSource cannot POST or send the Authorization header).
  */
 
@@ -59,7 +59,8 @@ async function streamMessage(conversationId, { message, selection }, { onEvent, 
   }
 }
 
-export const nexoraApi = {
+// The API keeps its original path, /api/v1/nexora (a server contract), although the assistant is now called EUDI.
+export const eudiApi = {
   session: () => apiClient.get('/nexora/session'),
   conversations: () => apiClient.get('/nexora/conversations'),
   createConversation: () => apiClient.post('/nexora/conversations'),

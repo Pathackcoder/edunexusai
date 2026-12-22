@@ -6,9 +6,8 @@ import Box from '@mui/material/Box';
  *
  * The dock is a zero-size fixed anchor. Its children position themselves against its
  * corner. The install prompt reports its rendered height through `setLift`; the dock
- * publishes it as `--dock-lift`, and the assistant button/panel translate upward by
- * that amount. Movement is transform-only (no layout shift) on a shared spring easing,
- * so the button glides up as the prompt arrives and settles back when it leaves.
+ * publishes it as `--dock-lift`, so anything stacked above the prompt can rise by that
+ * amount. Movement is transform-only (no layout shift) on a shared spring easing.
  */
 export const DOCK_GAP = 14;
 export const DOCK_EASE = 'cubic-bezier(0.22, 1.18, 0.36, 1)';
@@ -41,15 +40,6 @@ export function FloatingDock({ children }) {
     </DockContext.Provider>
   );
 }
-
-/**
- * Wraps an element that should rise above whatever the dock is showing below it.
- * `extra` adds a fixed offset (e.g. the assistant panel sits above the button).
- */
-export const liftSx = (extra = 0) => ({
-  transform: `translate3d(0, calc((var(--dock-lift) + ${extra}px) * -1), 0)`,
-  transition: `transform ${DOCK_DURATION}ms ${DOCK_EASE}`,
-});
 
 /** Reports an element's height to the dock while `active`, and zero otherwise. */
 export function useDockLift(active) {

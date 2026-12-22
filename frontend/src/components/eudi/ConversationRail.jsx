@@ -10,7 +10,7 @@ import Skeleton from '@mui/material/Skeleton';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
-import { nexora } from './nexoraStyle';
+import { eudi } from './eudiStyle';
 
 const DAY = 86_400_000;
 function groupOf(iso) {
@@ -42,22 +42,22 @@ export function ConversationRail({ conversations, loading, activeId, onSelect, o
             py: 1,
             px: 1.5,
             fontWeight: 650,
-            color: nexora.ink,
+            color: eudi.ink,
             bgcolor: 'background.paper',
             border: 1,
-            borderColor: nexora.hairline,
+            borderColor: eudi.hairline,
             boxShadow: '0 6px 16px -14px rgba(18,24,51,0.5)',
-            transition: `transform 180ms ${nexora.ease}, box-shadow 180ms ease`,
+            transition: `transform 180ms ${eudi.ease}, box-shadow 180ms ease`,
             '&:hover': { bgcolor: 'background.paper', transform: 'translateY(-1px)', boxShadow: '0 10px 22px -16px rgba(70,81,222,0.7)' },
           }}
         >
           New conversation
         </Button>
       </Box>
-      <Box component="nav" aria-label="Nexora conversations" sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 1, pb: 2 }}>
+      <Box component="nav" aria-label="EUDI conversations" sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 1, pb: 2 }}>
         {loading && !conversations?.length && [0, 1, 2, 3].map((i) => <Skeleton key={i} variant="rounded" height={34} sx={{ mx: 0.5, my: 0.75, borderRadius: 2 }} />)}
         {!loading && !conversations?.length && (
-          <Typography variant="caption" component="p" sx={{ px: 1.5, py: 2, color: nexora.muted }}>
+          <Typography variant="caption" component="p" sx={{ px: 1.5, py: 2, color: eudi.muted }}>
             Your conversations will appear here.
           </Typography>
         )}
@@ -87,7 +87,7 @@ export function ConversationRail({ conversations, loading, activeId, onSelect, o
                     sx={{ width: '100%', justifyContent: 'flex-start', gap: 1, pl: 1.25, pr: 4.5, py: 0.9, borderRadius: 'inherit', textAlign: 'left', '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}
                   >
                     <ChatBubbleOutlineRoundedIcon sx={{ fontSize: 15, color: active ? 'primary.main' : '#9AA1B9', flexShrink: 0 }} />
-                    <Typography variant="body2" noWrap sx={{ fontWeight: active ? 650 : 500, color: active ? 'primary.dark' : nexora.ink, fontSize: '0.85rem' }}>
+                    <Typography variant="body2" noWrap sx={{ fontWeight: active ? 650 : 500, color: active ? 'primary.dark' : eudi.ink, fontSize: '0.85rem' }}>
                       {c.title}
                     </Typography>
                   </ButtonBase>
@@ -108,9 +108,9 @@ export function ConversationRail({ conversations, loading, activeId, onSelect, o
           </Box>
         ))}
       </Box>
-      <Box sx={{ px: 2, py: 1.5, borderTop: 1, borderColor: nexora.hairline }}>
+      <Box sx={{ px: 2, py: 1.5, borderTop: 1, borderColor: eudi.hairline }}>
         <Typography variant="caption" sx={{ color: '#8A91AB', lineHeight: 1.45, display: 'block' }}>
-          Nexora uses your portal access. It can make mistakes — check important details.
+          EUDI uses your portal access. It can make mistakes — check important details.
         </Typography>
       </Box>
     </Stack>

@@ -1,19 +1,19 @@
 /**
- * Where closing Nexora returns to. The last portal location outside Nexora (path, query, hash, router state, the
- * history entry it lives in and the window scroll position) is remembered while the person works in Nexora, so
+ * Where closing EUDI returns to. The last portal location outside EUDI (path, query, hash, router state, the
+ * history entry it lives in and the window scroll position) is remembered while the person works in EUDI, so
  * the header toggle can bring them back to exactly that page. It is kept in sessionStorage as well, so a reload
- * inside Nexora still knows the way back. Every read is validated: a stale or tampered value falls back to the
+ * inside EUDI still knows the way back. Every read is validated: a stale or tampered value falls back to the
  * dashboard.
  */
 
-export const NEXORA_PATH = '/nexora';
+export const EUDI_PATH = '/eudi';
 export const FALLBACK_PATH = '/dashboard';
-const STORAGE_KEY = 'enx.nexora.returnTo';
+const STORAGE_KEY = 'enx.eudi.returnTo';
 
-export const isNexoraPath = (pathname) => pathname === NEXORA_PATH || String(pathname ?? '').startsWith(`${NEXORA_PATH}/`);
+export const isEudiPath = (pathname) => pathname === EUDI_PATH || String(pathname ?? '').startsWith(`${EUDI_PATH}/`);
 
-/** A same-origin portal path outside Nexora, or null. */
-const safePath = (value) => (typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') && !isNexoraPath(value) ? value : null);
+/** A same-origin portal path outside EUDI, or null. */
+const safePath = (value) => (typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') && !isEudiPath(value) ? value : null);
 
 /** The return target, normalised; null when the value is not a usable location. */
 export function sanitizeReturn(value) {
@@ -40,7 +40,7 @@ export const returnHref = (target) => (target ? `${target.pathname}${target.sear
 
 /**
  * How many history entries to step back to reach the target, or null to navigate to it instead. Going back keeps
- * the browser history clean (opening and closing Nexora repeatedly does not pile up entries); it is only used when
+ * the browser history clean (opening and closing EUDI repeatedly does not pile up entries); it is only used when
  * the target's entry is behind the current one in this tab's history. The caller verifies the landing entry's key.
  */
 export function backDelta(target, currentIdx) {

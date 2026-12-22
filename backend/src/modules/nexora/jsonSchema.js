@@ -53,6 +53,6 @@ export function toJsonSchema(schema) {
     case 'ZodEffects':
       return toJsonSchema(def.schema);
     default:
-      throw new Error(`Nexora tool schemas do not support ${def.typeName}.`);
+      throw new Error(`EUDI tool schemas do not support ${def.typeName}.`);
   }
 }

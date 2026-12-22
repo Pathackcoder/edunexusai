@@ -1,14 +1,14 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { prefersReducedMotion } from './nexoraStyle';
-import { NEXORA_PATH, backDelta, isNexoraPath, readStoredReturn, returnFromLocation, returnHref, storeReturn } from './nexoraReturn';
+import { prefersReducedMotion } from './eudiStyle';
+import { EUDI_PATH, backDelta, isEudiPath, readStoredReturn, returnFromLocation, returnHref, storeReturn } from './eudiReturn';
 
-let nexoraModule = null;
+let eudiModule = null;
 
-/** Loads (or preloads) the Nexora route chunk. */
-export const loadNexoraPage = () =>
-  import('../../pages/nexora/NexoraPage').then((module) => {
-    nexoraModule = module;
+/** Loads (or preloads) the EUDI route chunk. */
+export const loadEudiPage = () =>
+  import('../../pages/eudi/EudiPage').then((module) => {
+    eudiModule = module;
     return module;
   });
 
@@ -16,12 +16,12 @@ export const loadNexoraPage = () =>
  * The factory App.jsx gives React.lazy. Once the chunk is loaded it answers synchronously, so the route renders on
  * the first pass instead of flashing its loading screen for a frame (lazy always suspends on a real promise).
  */
-export const lazyNexoraPage = () => (nexoraModule ? { then: (resolve) => resolve(nexoraModule) } : loadNexoraPage());
+export const lazyEudiPage = () => (eudiModule ? { then: (resolve) => resolve(eudiModule) } : loadEudiPage());
 
 /** How long the outgoing view takes to leave (the incoming view then plays its own entrance). */
-export const NEXORA_EXIT_MS = { opening: 180, closing: 220 };
+export const EUDI_EXIT_MS = { opening: 180, closing: 220 };
 
-const NexoraSessionContext = createContext(null);
+const EudiSessionContext = createContext(null);
 
 const historyIdx = () => {
   const idx = window.history.state?.idx;
@@ -52,20 +52,20 @@ function restoreScroll(y) {
 }
 
 /**
- * The Nexora toggle. `open()` remembers the page the person is on, lets it fade out while the sidebar folds, then
- * shows Nexora; `close()` plays Nexora out while the sidebar returns to its previous state, then goes back to that
+ * The EUDI toggle. `open()` remembers the page the person is on, lets it fade out while the sidebar folds, then
+ * shows EUDI; `close()` plays EUDI out while the sidebar returns to its previous state, then goes back to that
  * page (stepping back through history when possible) and restores its scroll position. `phase` is 'idle',
  * 'opening' or 'closing' while a transition runs; the layout reads it to fold the sidebar and animate the content.
  * With reduced motion the transitions are skipped and the switch is immediate.
  */
-export function NexoraSessionProvider({ children }) {
+export function EudiSessionProvider({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const inNexora = isNexoraPath(location.pathname);
+  const inEudi = isEudiPath(location.pathname);
   const [phase, setPhase] = useState('idle');
 
   const phaseRef = useRef('idle');
-  const inNexoraRef = useRef(inNexora);
+  const inEudiRef = useRef(inEudi);
   const locationRef = useRef(location);
   const returnRef = useRef(undefined);
   if (returnRef.current === undefined) returnRef.current = readStoredReturn();
@@ -78,15 +78,15 @@ export function NexoraSessionProvider({ children }) {
   }, []);
 
   // Every location change: finish a running transition before paint (the new view brings its own entrance), and
-  // remember where the person is while outside Nexora.
+  // remember where the person is while outside EUDI.
   useLayoutEffect(() => {
     locationRef.current = location;
-    inNexoraRef.current = inNexora;
+    inEudiRef.current = inEudi;
     if (phaseRef.current !== 'idle') {
       frozenRef.current = false;
       setPhaseBoth('idle');
     }
-    if (inNexora) {
+    if (inEudi) {
       storeReturn(returnRef.current);
       return;
     }
@@ -100,12 +100,12 @@ export function NexoraSessionProvider({ children }) {
     }
     returnRef.current = returnFromLocation(location, historyIdx(), pending ? pending.scrollY : window.scrollY);
     if (pending?.scrollY) restoreScroll(pending.scrollY);
-  }, [location, inNexora, navigate, setPhaseBoth]);
+  }, [location, inEudi, navigate, setPhaseBoth]);
 
-  // Keep the scroll position of the page outside Nexora current, so closing returns to the same spot.
+  // Keep the scroll position of the page outside EUDI current, so closing returns to the same spot.
   useEffect(() => {
     const onScroll = () => {
-      if (inNexoraRef.current || frozenRef.current || !returnRef.current) return;
+      if (inEudiRef.current || frozenRef.current || !returnRef.current) return;
       returnRef.current = { ...returnRef.current, scrollY: Math.round(window.scrollY) };
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -113,7 +113,7 @@ export function NexoraSessionProvider({ children }) {
   }, []);
 
   const open = useCallback(async () => {
-    if (phaseRef.current !== 'idle' || inNexoraRef.current) return;
+    if (phaseRef.current !== 'idle' || inEudiRef.current) return;
     const from = locationRef.current;
     const target = returnFromLocation(from, historyIdx(), window.scrollY);
     if (target) {
@@ -122,17 +122,17 @@ export function NexoraSessionProvider({ children }) {
     }
     frozenRef.current = true;
     setPhaseBoth('opening');
-    // The page chunk loads while the current page leaves, so Nexora never flashes a loading screen.
-    await Promise.all([loadNexoraPage().catch(() => null), wait(prefersReducedMotion() ? 0 : NEXORA_EXIT_MS.opening)]);
+    // The page chunk loads while the current page leaves, so EUDI never flashes a loading screen.
+    await Promise.all([loadEudiPage().catch(() => null), wait(prefersReducedMotion() ? 0 : EUDI_EXIT_MS.opening)]);
     if (locationRef.current.key !== from.key) return; // the person went somewhere else meanwhile
-    navigate(NEXORA_PATH);
+    navigate(EUDI_PATH);
   }, [navigate, setPhaseBoth]);
 
   const close = useCallback(async () => {
-    if (phaseRef.current !== 'idle' || !inNexoraRef.current) return;
+    if (phaseRef.current !== 'idle' || !inEudiRef.current) return;
     setPhaseBoth('closing');
-    await wait(prefersReducedMotion() ? 0 : NEXORA_EXIT_MS.closing);
-    if (!inNexoraRef.current) return;
+    await wait(prefersReducedMotion() ? 0 : EUDI_EXIT_MS.closing);
+    if (!inEudiRef.current) return;
     const target = returnRef.current;
     const delta = backDelta(target, historyIdx());
     pendingRef.current = target ? { ...target, viaBack: delta !== null } : null;
@@ -140,12 +140,12 @@ export function NexoraSessionProvider({ children }) {
     else navigate(returnHref(target), { state: target?.state ?? null });
   }, [navigate, setPhaseBoth]);
 
-  const value = useMemo(() => ({ inNexora, phase, open, close, toggle: inNexora ? close : open }), [inNexora, phase, open, close]);
-  return <NexoraSessionContext.Provider value={value}>{children}</NexoraSessionContext.Provider>;
+  const value = useMemo(() => ({ inEudi, phase, open, close, toggle: inEudi ? close : open }), [inEudi, phase, open, close]);
+  return <EudiSessionContext.Provider value={value}>{children}</EudiSessionContext.Provider>;
 }
 
-export function useNexoraSession() {
-  const value = useContext(NexoraSessionContext);
-  if (!value) throw new Error('useNexoraSession must be used inside NexoraSessionProvider');
+export function useEudiSession() {
+  const value = useContext(EudiSessionContext);
+  if (!value) throw new Error('useEudiSession must be used inside EudiSessionProvider');
   return value;
 }

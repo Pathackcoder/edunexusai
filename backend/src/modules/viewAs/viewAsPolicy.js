@@ -6,7 +6,7 @@
  *
  * - The only state-changing call allowed is ending the View-As session itself (DELETE /api/v1/view-as/current).
  *   No POST-based query endpoint is allowlisted: none is needed to render a student or faculty portal.
- * - Some reads stay closed even though the person could see them: private one-to-one messages and Nexora AI
+ * - Some reads stay closed even though the person could see them: private one-to-one messages and EUDI AI
  *   conversations (an administrator has no other way to read these, and View-As must not silently grant it),
  *   sign-in flows, and administrative surfaces (the subject's persona never holds ADMIN, so these would fail anyway).
  */
@@ -21,7 +21,7 @@ const MUTATION_ALLOWLIST = [
 
 const READ_DENYLIST = [
   { pattern: /^\/api\/v1\/chat(\/|$)/i, reason: 'PRIVATE_MESSAGES', message: 'Private messages are not shown in a View-As session.' },
-  { pattern: /^\/api\/v1\/nexora\/conversations(\/|$)/i, reason: 'PRIVATE_AI_CONVERSATIONS', message: 'Nexora conversations are private and are not shown in a View-As session.' },
+  { pattern: /^\/api\/v1\/nexora\/conversations(\/|$)/i, reason: 'PRIVATE_AI_CONVERSATIONS', message: 'EUDI conversations are private and are not shown in a View-As session.' },
   { pattern: /^\/api\/v1\/auth\/oidc(\/|$)/i, reason: 'SIGN_IN_FLOW', message: 'Sign-in is not available in a View-As session.' },
   { pattern: /^\/api\/v1\/(admin|studio)(\/|$)/i, reason: 'ADMIN_WORKSPACE', message: 'Administration is not available in a View-As session. Use your own tab.' },
 ];

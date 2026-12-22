@@ -13,7 +13,6 @@ import { ChatPanel } from '../components/chat/ChatPanel';
 import { Breadcrumbs } from '../components/common/Breadcrumbs';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { brand, layout, motion } from '../theme/theme';
-import { AssistantLauncher } from '../components/assistant/AssistantLauncher';
 import { FloatingDock } from '../components/floating/FloatingDock';
 import { InstallPrompt } from '../components/floating/InstallPrompt';
 import { UrgentAnnouncementDialog } from '../components/notifications/UrgentAnnouncementDialog';
@@ -22,8 +21,8 @@ import { STUDIO_RAIL_WIDTH, StudioRail } from './StudioRail';
 import { rememberReturnPath } from '../pages/studio/studioSession';
 import { StudioModeProvider, editableTarget, useStudioMode } from '../pages/studio/studioMode';
 import { AnalyticsProvider } from '../analytics/AnalyticsProvider';
-import { NEXORA_EXIT_MS, NexoraSessionProvider, useNexoraSession } from '../components/nexora/NexoraSession';
-import { nexora } from '../components/nexora/nexoraStyle';
+import { EUDI_EXIT_MS, EudiSessionProvider, useEudiSession } from '../components/eudi/EudiSession';
+import { eudi } from '../components/eudi/eudiStyle';
 import { ViewAsBanner } from '../components/viewAs/ViewAsBanner';
 import { topOffset } from '../viewAs/viewAsStyle';
 
@@ -53,22 +52,20 @@ const readPreference = () => {
  * editor for that same page; the URL does not change. While an editor is shown the shell is
  * bounded to the viewport, so the canvas and the side panels scroll independently.
  *
- * Nexora: while it opens and while it is shown, the sidebar folds to its icon rail without touching the saved
- * preference (expanding it inside Nexora lasts only until Nexora closes), so closing Nexora returns the sidebar to
- * exactly its previous state. The outgoing view fades out first; see NexoraSession for the route side.
+ * EUDI: while it opens and while it is shown, the sidebar folds to its icon rail without touching the saved
+ * preference (expanding it inside EUDI lasts only until EUDI closes), so closing EUDI returns the sidebar to
+ * exactly its previous state. The outgoing view fades out first; see EudiSession for the route side.
  */
 export const AppLayout = () => (
   <StudioModeProvider>
-    <NexoraSessionProvider>
+    <EudiSessionProvider>
       <AppShellInner />
-    </NexoraSessionProvider>
+    </EudiSessionProvider>
   </StudioModeProvider>
 );
 
 const AppShellInner = () => {
-  const { isAdmin, isStudent, can, isViewAs } = useAuth();
-  // Students get the assistant when their tier includes it; faculty always. Not in a read-only View-As tab (it acts).
-  const showAssistant = !isAdmin && !isViewAs && (!isStudent || can('feature.assistant'));
+  const { isAdmin, isViewAs } = useAuth();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'), { noSsr: true });
   const isDesktop = useMediaQuery(theme.breakpoints.up('lg'), { noSsr: true });
@@ -78,8 +75,8 @@ const AppShellInner = () => {
   const showRail = isAdmin && (inStudio || editing);
   const target = editing && !inStudio ? editableTarget(pathname) : null;
   const notEditable = editing && !inStudio && !target;
-  const { inNexora, phase: nexoraPhase } = useNexoraSession();
-  const fullBleed = Boolean(target) || inNexora || (inStudio && /^\/studio\/dashboards\/[^/]+\/edit$/.test(pathname));
+  const { inEudi, phase: eudiPhase } = useEudiSession();
+  const fullBleed = Boolean(target) || inEudi || (inStudio && /^\/studio\/dashboards\/[^/]+\/edit$/.test(pathname));
   useEffect(() => {
     if (!pathname.startsWith('/studio')) rememberReturnPath(`${pathname}${search}`);
   }, [pathname, search]);
@@ -91,12 +88,12 @@ const AppShellInner = () => {
   // expanding it again inside Studio still works.
   const [studioFold, setStudioFold] = useState(showRail);
   useEffect(() => setStudioFold(showRail), [showRail]);
-  const nexoraFold = !isMobile && ((inNexora && nexoraPhase !== 'closing') || nexoraPhase === 'opening');
-  const [nexoraExpanded, setNexoraExpanded] = useState(false);
+  const eudiFold = !isMobile && ((inEudi && eudiPhase !== 'closing') || eudiPhase === 'opening');
+  const [eudiExpanded, setEudiExpanded] = useState(false);
   useEffect(() => {
-    if (!nexoraFold) setNexoraExpanded(false);
-  }, [nexoraFold]);
-  const collapsed = nexoraFold ? !nexoraExpanded : (studioFold && !isMobile) || (preference ?? !isDesktop);
+    if (!eudiFold) setEudiExpanded(false);
+  }, [eudiFold]);
+  const collapsed = eudiFold ? !eudiExpanded : (studioFold && !isMobile) || (preference ?? !isDesktop);
 
   // Width changes are animated only after the first paint, so a reload never "springs".
   const [animate, setAnimate] = useState(false);
@@ -106,8 +103,8 @@ const AppShellInner = () => {
   }, []);
 
   const toggleCollapsed = useCallback(() => {
-    if (nexoraFold) {
-      setNexoraExpanded((expanded) => !expanded);
+    if (eudiFold) {
+      setEudiExpanded((expanded) => !expanded);
       return;
     }
     setPreference(() => {
@@ -120,7 +117,7 @@ const AppShellInner = () => {
       return next;
     });
     setStudioFold(false);
-  }, [collapsed, nexoraFold]);
+  }, [collapsed, eudiFold]);
 
   // Leaving the mobile layout closes the drawer.
   useEffect(() => {
@@ -239,11 +236,11 @@ const AppShellInner = () => {
                 ...(fullBleed ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } : {}),
                 '@keyframes enxPageEnter': { from: { opacity: 0, transform: 'translateY(6px)' }, to: { opacity: 1, transform: 'none' } },
                 '& > *': fullBleed ? { flex: 1, minHeight: 0 } : { animation: `enxPageEnter 280ms ${motion.standard} both` },
-                // Leaving for Nexora, or leaving Nexora: the outgoing view fades before the route changes.
-                '@keyframes enxNexoraPageOut': { to: { opacity: 0, transform: 'scale(0.985)' } },
-                '@keyframes enxNexoraOut': { to: { opacity: 0, transform: 'translateY(8px) scale(0.99)', filter: 'blur(2px)' } },
-                ...(nexoraPhase === 'opening' && !inNexora ? { animation: `enxNexoraPageOut ${NEXORA_EXIT_MS.opening}ms ${motion.standard} forwards`, pointerEvents: 'none' } : {}),
-                ...(nexoraPhase === 'closing' && inNexora ? { animation: `enxNexoraOut ${NEXORA_EXIT_MS.closing}ms ${nexora.ease} forwards`, pointerEvents: 'none' } : {}),
+                // Leaving for EUDI, or leaving EUDI: the outgoing view fades before the route changes.
+                '@keyframes enxEudiPageOut': { to: { opacity: 0, transform: 'scale(0.985)' } },
+                '@keyframes enxEudiOut': { to: { opacity: 0, transform: 'translateY(8px) scale(0.99)', filter: 'blur(2px)' } },
+                ...(eudiPhase === 'opening' && !inEudi ? { animation: `enxEudiPageOut ${EUDI_EXIT_MS.opening}ms ${motion.standard} forwards`, pointerEvents: 'none' } : {}),
+                ...(eudiPhase === 'closing' && inEudi ? { animation: `enxEudiOut ${EUDI_EXIT_MS.closing}ms ${eudi.ease} forwards`, pointerEvents: 'none' } : {}),
                 '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
               }}
             >
@@ -258,11 +255,10 @@ const AppShellInner = () => {
       </Box>
       {/* Urgent announcements: a centred popup on any page until the person presses OK. */}
       <UrgentAnnouncementDialog />
-      {/* Bottom-right floating system: install prompt + assistant move as one. */}
-      {/* Not inside Nexora, which is itself the assistant workspace. */}
-      {!showRail && !inNexora && (
+      {/* Bottom-right floating system: the install prompt. EUDI is opened from the header. */}
+      {/* Not inside EUDI, which is itself the assistant workspace. */}
+      {!showRail && !inEudi && (
         <FloatingDock>
-          {showAssistant && <AssistantLauncher />}
           {!isViewAs && <InstallPrompt />}
         </FloatingDock>
       )}

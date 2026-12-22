@@ -219,7 +219,7 @@ defineTool({
     if (!audience.userIds.length) throw badRequest('No registered student with a portal account remains in this class.');
     const title = input.kind === 'announcement' ? `${audience.label.split(' ')[0]} announcement: ${input.title}` : input.title;
     const { created } = await notifyUsers({ tenantId: auth.tenantId, userIds: audience.userIds, title, message: input.message, category: 'academic', priority: input.priority, link: '/notifications', sourceType: 'FACULTY_MESSAGE', sourceRefId: actionId, createdByUserId: auth.userId });
-    await recordAudit({ tenantId: auth.tenantId, actorUserId: auth.userId, action: 'CLASS_NOTIFICATION_SENT', entityType: 'SisSection', entityId: input.sectionRef, summary: `Class ${input.kind} sent to ${created} student(s) of ${audience.label} via Nexora`, metadata: { via: 'nexora' } });
+    await recordAudit({ tenantId: auth.tenantId, actorUserId: auth.userId, action: 'CLASS_NOTIFICATION_SENT', entityType: 'SisSection', entityId: input.sectionRef, summary: `Class ${input.kind} sent to ${created} student(s) of ${audience.label} via EUDI`, metadata: { via: 'nexora' } });
     return { result: { delivered: created, section: audience.label }, summary: `Delivered to ${created} student${created === 1 ? '' : 's'} in ${audience.label}.` };
   },
 });

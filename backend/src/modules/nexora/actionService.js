@@ -7,7 +7,7 @@ import { toolContext } from './context.js';
 import { denialReason, getTool } from './tools/index.js';
 
 /**
- * Proposed actions: the only path by which Nexora changes anything.
+ * Proposed actions: the only path by which EUDI changes anything.
  *
  *   createAction   a tool's prepare() produced a payload and a preview → PENDING (nothing has happened yet)
  *   decideAction   the person pressed Confirm or Cancel on the card (a plain REST request, never the model):
@@ -16,7 +16,7 @@ import { denialReason, getTool } from './tools/index.js';
  *                  module's existing service, which re-validates everything itself (slot still open, recipient
  *                  still active, roster still taught, audience still non-empty).
  *
- * Outcomes are recorded on the row, in the audit log, and as an event message in the conversation, so Nexora (and
+ * Outcomes are recorded on the row, in the audit log, and as an event message in the conversation, so EUDI (and
  * the person) only ever hear "done" when the service actually confirmed it.
  */
 
@@ -73,7 +73,7 @@ export async function decideAction(auth, id, decision) {
 
   if (row.expiresAt <= new Date()) {
     const expired = await prisma.nexoraAction.update({ where: { id }, data: { status: 'EXPIRED', decidedAt: new Date() } });
-    throw conflict('This proposal expired before it was confirmed. Ask Nexora to prepare it again.', expired);
+    throw conflict('This proposal expired before it was confirmed. Ask EUDI to prepare it again.', expired);
   }
 
   // Claim the row: only one confirm/cancel request can move it out of PENDING.
@@ -105,7 +105,7 @@ export async function decideAction(auth, id, decision) {
     } catch (error) {
       const known = error instanceof AppError || error?.isOperational;
       if (!known) logger.error('[nexora] action failed', { tool: row.tool, name: error?.name, message: error?.message });
-      const message = known ? error.message : 'The portal could not complete this action. Nothing was changed by Nexora.';
+      const message = known ? error.message : 'The portal could not complete this action. Nothing was changed by EUDI.';
       updated = await prisma.nexoraAction.update({ where: { id }, data: { status: 'FAILED', errorMessage: message } });
       await audit(auth, row, 'NEXORA_ACTION_FAILED', `${title}: failed (${known ? error.code : 'INTERNAL_ERROR'})`);
       eventText = `The user confirmed “${title}” but the portal did not complete it: ${message}`;

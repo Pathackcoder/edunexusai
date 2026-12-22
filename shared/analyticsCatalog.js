@@ -34,9 +34,10 @@ const SF = ['STUDENT', 'FACULTY'];
 export const PAGES = [
   page('dashboard', '/dashboard', 'Dashboard', 'Dashboard'),
 
-  // Nexora (AI workspace). Recorded as a page key only: never a conversation id, prompt or answer.
-  page('nexora.workspace', '/nexora', 'Nexora', 'Nexora'),
-  page('nexora.conversation', '/nexora/:x', 'Nexora: Conversation', 'Nexora'),
+  // EUDI (AI workspace). Recorded as a page key only: never a conversation id, prompt or answer. The keys keep the
+  // assistant's former name (nexora.*) so data recorded before the rename stays in the same rows.
+  page('nexora.workspace', '/eudi', 'EUDI', 'EUDI'),
+  page('nexora.conversation', '/eudi/:x', 'EUDI: Conversation', 'EUDI'),
 
   page('academics.overview', '/academics', 'Academic Overview', 'Academics', S),
   page('academics.schedule', '/academics/schedule', 'Course Schedule', 'Academics', S),
@@ -135,7 +136,8 @@ export const PAGES = [
 ];
 
 /** Routes that only redirect (never a page of their own), so they are deliberately not tracked. */
-export const REDIRECT_PATHS = ['/', '/career', '/financial-aid', '/studio'];
+// /nexora: the address before EUDI was renamed, which redirects to /eudi.
+export const REDIRECT_PATHS = ['/', '/career', '/financial-aid', '/studio', '/nexora/:conversationId?'];
 
 const PAGE_BY_KEY = new Map();
 for (const entry of PAGES) if (!PAGE_BY_KEY.has(entry.key)) PAGE_BY_KEY.set(entry.key, entry);

@@ -1,4 +1,4 @@
-/** Small helpers shared by the Nexora tool files. Times are always shown in the institution's time zone. */
+/** Small helpers shared by the EUDI tool files. Times are always shown in the institution's time zone. */
 
 export const DAY_CODES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 export const DAY_NAMES = { SUN: 'Sunday', MON: 'Monday', TUE: 'Tuesday', WED: 'Wednesday', THU: 'Thursday', FRI: 'Friday', SAT: 'Saturday' };

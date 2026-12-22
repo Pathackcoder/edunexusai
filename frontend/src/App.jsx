@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { PasswordChangeRequired } from './components/auth/PasswordChangeRequired';
 import { ChangePasswordPage } from './pages/profile/ChangePasswordPage';
@@ -80,7 +80,13 @@ import { AdminMoodlePage } from './pages/admin/AdminMoodlePage';
 import { AdminSisPage } from './pages/admin/AdminSisPage';
 
 const AdminAnalyticsPage = lazy(() => import('./pages/admin/AdminAnalyticsPage'));
-const NexoraPage = lazy(lazyNexoraPage);
+const EudiPage = lazy(lazyEudiPage);
+
+/** /nexora and /nexora/<conversation>, the addresses before the rename, open the same EUDI view. */
+function LegacyEudiRedirect() {
+  const { conversationId } = useParams();
+  return <Navigate to={conversationId ? `/eudi/${conversationId}` : '/eudi'} replace />;
+}
 
 // Help & Support (requester side of the cross-persona workflows)
 import { MyRequestsPage } from './pages/help/MyRequestsPage';
@@ -105,7 +111,7 @@ import { FacultyInterventionsPage } from './pages/faculty/FacultyInterventionsPa
 
 import { AccessDeniedPage } from './pages/AccessDeniedPage';
 import { FullPageLoader } from './components/common/FullPageLoader';
-import { lazyNexoraPage } from './components/nexora/NexoraSession';
+import { lazyEudiPage } from './components/eudi/EudiSession';
 
 /**
  * Route guards.
@@ -175,9 +181,11 @@ function AppRoutes() {
         {/* Persona-aware: DashboardPage renders the student, faculty or admin view */}
         <Route path="dashboard" element={<DashboardPage />} />
 
-        {/* Nexora, the AI workspace: every persona (its tools are decided per session by the API). One route with an
+        {/* EUDI, the AI workspace: every persona (its tools are decided per session by the API). One route with an
             optional conversation id, so starting a conversation does not remount the page while it streams. */}
-        <Route path="nexora/:conversationId?" element={<Suspense fallback={<FullPageLoader label="Opening Nexora…" />}><NexoraPage /></Suspense>} />
+        <Route path="eudi/:conversationId?" element={<Suspense fallback={<FullPageLoader label="Opening EUDI…" />}><EudiPage /></Suspense>} />
+        {/* Addresses from before EUDI was renamed (bookmarks, shared links) still open it. */}
+        <Route path="nexora/:conversationId?" element={<LegacyEudiRedirect />} />
 
         {/* Academics (student) */}
         <Route path="academics" element={<RoleRoute allow={['STUDENT']}><AcademicsPage /></RoleRoute>} />

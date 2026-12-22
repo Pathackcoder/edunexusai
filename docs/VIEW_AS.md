@@ -102,7 +102,7 @@ Background workers and scripts never run in the View-As context, so they are una
   mode. If the browser blocks the tab, no session is created.
 - `apiClient` adds the header to every request from the tab and **refuses state-changing requests in the browser too**
   (`VIEW_AS_READ_ONLY`, with a toast). Raw `fetch` callers were changed to use `authHeaders()` (attachments) or to
-  refuse (Nexora streaming), because a bare token would otherwise act as the administrator. The chat socket does not
+  refuse (EUDI streaming), because a bare token would otherwise act as the administrator. The chat socket does not
   connect in a View-As tab (it would carry the administrator's realtime traffic).
 - Refresh keeps the session while it is live on the server. Several View-As tabs are independent. Closing one never
   touches the admin tab. A duplicated tab copies sessionStorage, so it shares that (same administrator's) session.
@@ -120,7 +120,7 @@ Background workers and scripts never run in the View-As context, so they are una
   address changes, transcript orders, assignment submission, requests/tickets/forms, notifications mark-read, career
   portfolio/groups/opportunities, learning-path status, recommendations, library renewals, dashboard rearranging,
   faculty gradebook save/publish/settings, course announcements/notifications, Moodle grading, advising slots,
-  follow-ups. The urgent-announcement popup still appears, but OK only closes it locally. Nexora shows a notice.
+  follow-ups. The urgent-announcement popup still appears, but OK only closes it locally. EUDI shows a notice.
   The assistant launcher, install prompt, change password, Studio and sign-out are hidden.
 
 ## Audit and analytics
